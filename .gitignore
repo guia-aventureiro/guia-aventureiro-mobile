@@ -45,3 +45,5 @@ yarn-error.*
 # Firebase config files (contains sensitive keys)
 google-services.json
 GoogleService-Info.plist
+
+.vercel
