@@ -1,6 +1,6 @@
 // mobile/src/components/ItineraryCard.tsx
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, useWindowDimensions } from 'react-native';
 import { Itinerary } from '../types';
 import { useColors } from '../hooks/useColors';
 import { format } from 'date-fns';
@@ -15,6 +15,8 @@ interface ItineraryCardProps {
 
 export const ItineraryCard: React.FC<ItineraryCardProps> = ({ itinerary, onPress }) => {
   const colors = useColors();
+  const { width } = useWindowDimensions();
+  const isWebWide = Platform.OS === 'web' && width >= 900;
   const startDate = format(new Date(itinerary.startDate), 'dd MMM', { locale: ptBR });
   const endDate = format(new Date(itinerary.endDate), 'dd MMM yyyy', { locale: ptBR });
   const fallbackImage =
@@ -70,7 +72,7 @@ export const ItineraryCard: React.FC<ItineraryCardProps> = ({ itinerary, onPress
 
   return (
     <TouchableOpacity
-      style={[styles.card, { backgroundColor: colors.card }]}
+      style={[styles.card, isWebWide && styles.webCard, { backgroundColor: colors.card }]}
       onPress={onPress}
       activeOpacity={0.7}
       testID={`itinerary-card-${itinerary._id}`}
@@ -108,6 +110,7 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
     elevation: 3,
   },
+  webCard: { flex: 1, minWidth: 0, marginHorizontal: 0, marginBottom: 20 },
   image: {
     width: '100%',
     height: 150,

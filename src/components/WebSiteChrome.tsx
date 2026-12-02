@@ -9,11 +9,13 @@ import {
   useWindowDimensions,
 } from 'react-native';
 import { useAuth } from '../contexts/AuthContext';
+import { useUser } from '../contexts/UserContext';
 import { useColors } from '../hooks/useColors';
 
 export const WebSiteHeader = ({ navigation }: any) => {
   const colors = useColors();
   const { user } = useAuth();
+  const { isPremium } = useUser();
   const { width } = useWindowDimensions();
   const isNarrow = width < 480;
   const greetingName = user?.name?.trim() || 'viajante';
@@ -58,12 +60,26 @@ export const WebSiteHeader = ({ navigation }: any) => {
         </Text>
       </TouchableOpacity>
       {user ? (
-        <Text
-          style={[styles.greeting, { color: colors.text }, isNarrow && styles.greetingCompact]}
-          numberOfLines={1}
-        >
-          Olá, {greetingName}
-        </Text>
+        <View style={styles.authActions}>
+          {!isPremium && (
+            <TouchableOpacity
+              onPress={() =>
+                navigation.navigate('Main', { screen: 'Profile', params: { screen: 'Pricing' } })
+              }
+              style={[styles.upgradeButton, isNarrow && styles.upgradeButtonCompact]}
+              accessibilityRole="button"
+              accessibilityLabel="Ver planos Premium"
+            >
+              <Text style={styles.upgradeButtonText}>Upgrade</Text>
+            </TouchableOpacity>
+          )}
+          <Text
+            style={[styles.greeting, { color: colors.text }, isNarrow && styles.greetingCompact]}
+            numberOfLines={1}
+          >
+            Olá, {greetingName}
+          </Text>
+        </View>
       ) : (
         <View style={[styles.navActions, isNarrow && styles.navActionsCompact]}>
           <TouchableOpacity
@@ -167,6 +183,16 @@ const styles = StyleSheet.create({
   navCtaCompact: { paddingHorizontal: 10, paddingVertical: 9 },
   navCtaText: { color: '#FFFFFF', fontSize: 14, fontWeight: '700' },
   navCtaTextCompact: { fontSize: 12 },
+  authActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  upgradeButton: {
+    borderWidth: 1,
+    borderColor: '#005A8D',
+    borderRadius: 7,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  upgradeButtonCompact: { paddingHorizontal: 8, paddingVertical: 7 },
+  upgradeButtonText: { color: '#005A8D', fontSize: 13, fontWeight: '700' },
   greeting: { maxWidth: 360, fontSize: 15, fontWeight: '600' },
   greetingCompact: { maxWidth: 165, fontSize: 13 },
   footer: { backgroundColor: '#173B40', paddingVertical: 32, paddingHorizontal: 24 },

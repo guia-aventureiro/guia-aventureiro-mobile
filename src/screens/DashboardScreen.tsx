@@ -7,6 +7,7 @@ import {
   StyleSheet,
   FlatList,
   RefreshControl,
+  useWindowDimensions,
   TouchableOpacity,
   ActivityIndicator,
   TextInput,
@@ -287,6 +288,8 @@ export const DashboardScreen = ({ navigation }: any) => {
 
   const currentSortLabel =
     sortOptions.find((opt) => opt.value === sortBy)?.label || 'Mais recentes';
+  const { width: windowWidth } = useWindowDimensions();
+  const webColumns = Platform.OS === 'web' ? (windowWidth >= 1320 ? 3 : windowWidth >= 900 ? 2 : 1) : 1;
 
   if (loading) {
     return (
@@ -472,7 +475,10 @@ export const DashboardScreen = ({ navigation }: any) => {
                   }}
                 />
               )}
-              contentContainerStyle={styles.listContent}
+              numColumns={webColumns}
+              key={Platform.OS === 'web' ? `dashboard-${webColumns}` : 'dashboard-mobile'}
+              columnWrapperStyle={webColumns > 1 ? styles.webCardRow : undefined}
+              contentContainerStyle={[styles.listContent, Platform.OS === 'web' && styles.webListContent]}
               ListEmptyComponent={renderEmpty}
               indicatorStyle={theme === 'dark' ? 'white' : 'black'}
               refreshControl={
@@ -582,7 +588,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dashboardContent: { flex: 1 },
-  webDashboardContent: { width: '100%', maxWidth: 1200, alignSelf: 'center' },
+  webDashboardContent: { width: '100%', maxWidth: 1500, alignSelf: 'center' },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -706,10 +712,18 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 100,
   },
+  webListContent: { paddingHorizontal: 24, paddingTop: 24 },
+  webCardRow: { gap: 20 },
   emptyContainer: {
+    width: '100%',
+    minHeight: 260,
     alignItems: 'center',
     justifyContent: 'center',
-    paddingVertical: 60,
+    paddingVertical: 48,
+    borderWidth: 1,
+    borderColor: '#D7E2E0',
+    borderRadius: 8,
+    backgroundColor: '#FFFFFF',
   },
   emptyEmoji: {
     fontSize: 64,

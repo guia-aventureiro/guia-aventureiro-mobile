@@ -10,7 +10,14 @@ import { EditPreferencesScreen } from '../screens/EditPreferencesScreen';
 import { AchievementsScreen } from '../screens/AchievementsScreen';
 import { ExploreScreen } from '../screens/ExploreScreen';
 import { useColors } from '../hooks/useColors';
-import { Platform, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import {
+  Platform,
+  Text,
+  StyleSheet,
+  useWindowDimensions,
+  View,
+  TouchableOpacity,
+} from 'react-native';
 import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EditItineraryScreen } from '../screens/EditItineraryScreen';
@@ -23,6 +30,8 @@ import { PricingScreen } from '../screens/PricingScreen';
 import { UsageScreen } from '../screens/UsageScreen';
 import UpgradeWebviewScreen from '../platform/UpgradeCheckout';
 import { useNotifications } from '../hooks/useNotifications';
+import { useUser } from '../contexts/UserContext';
+import type { BottomTabBarProps } from '@react-navigation/bottom-tabs';
 
 const Tab = createBottomTabNavigator();
 const Stack = createStackNavigator();
@@ -135,6 +144,70 @@ const TabIcon = ({ icon, focused }: { icon: string; focused: boolean }) => (
   <Text style={[styles.tabIcon, focused && styles.tabIconFocused]}>{icon}</Text>
 );
 
+const WebSidebar = ({ state, navigation }: BottomTabBarProps) => {
+  const colors = useColors();
+  const { unreadCount } = useNotifications();
+  const { isPremium } = useUser();
+  const items = [
+    { name: 'Dashboard', label: 'Roteiros', icon: 'map-outline' as const },
+    { name: 'Explore', label: 'Explorar', icon: 'compass-outline' as const },
+    { name: 'Generate', label: 'Criar roteiro', icon: 'plus-circle-outline' as const },
+    { name: 'Notifications', label: 'Alertas', icon: 'bell-outline' as const },
+    { name: 'Profile', label: 'Perfil', icon: 'account-circle-outline' as const },
+  ];
+
+  return (
+    <View
+      style={[styles.webSidebar, { backgroundColor: colors.card, borderRightColor: colors.border }]}
+    >
+      <View style={styles.webSidebarNav}>
+        {items.map((item, index) => {
+          const route = state.routes[index];
+          const active = state.index === index;
+          return (
+            <TouchableOpacity
+              key={item.name}
+              accessibilityRole="button"
+              accessibilityState={{ selected: active }}
+              onPress={() => navigation.navigate(route.name)}
+              style={[styles.webSidebarItem, active && { backgroundColor: '#E8F2F4' }]}
+            >
+              <MaterialCommunityIcons
+                name={item.icon}
+                size={21}
+                color={active ? colors.primary : colors.textSecondary}
+              />
+              <Text
+                style={[styles.webSidebarLabel, { color: active ? colors.primary : colors.text }]}
+              >
+                {item.label}
+              </Text>
+              {item.name === 'Notifications' && unreadCount > 0 ? (
+                <View style={styles.webBadge}>
+                  <Text style={styles.webBadgeText}>{unreadCount}</Text>
+                </View>
+              ) : null}
+            </TouchableOpacity>
+          );
+        })}
+      </View>
+      {!isPremium ? (
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={() => navigation.navigate('Profile', { screen: 'Pricing' })}
+          style={styles.webUpgradeCard}
+        >
+          <View>
+            <Text style={styles.webUpgradeTitle}>Plano Premium</Text>
+            <Text style={styles.webUpgradeText}>Mais viagens e recursos</Text>
+          </View>
+          <Text style={styles.webUpgradeAction}>Ver planos</Text>
+        </TouchableOpacity>
+      ) : null}
+    </View>
+  );
+};
+
 export const MainNavigator = () => {
   const colors = useColors();
   const { unreadCount } = useNotifications();
@@ -145,11 +218,12 @@ export const MainNavigator = () => {
   return (
     <Tab.Navigator
       id="MainTabs"
+      tabBar={isDesktopWeb ? (props) => <WebSidebar {...props} /> : undefined}
       screenOptions={{
         headerShown: false,
         sceneStyle:
           Platform.OS === 'web'
-            ? { width: '100%', maxWidth: 1200, alignSelf: 'center' }
+            ? { width: '100%', maxWidth: 1500, alignSelf: 'center' }
             : undefined,
         tabBarPosition: isDesktopWeb ? 'left' : 'bottom',
         tabBarLabelPosition: isDesktopWeb ? 'beside-icon' : 'below-icon',
@@ -265,6 +339,42 @@ export const MainNavigator = () => {
 };
 
 const styles = StyleSheet.create({
+  webSidebar: {
+    width: 232,
+    alignSelf: 'stretch',
+    borderRightWidth: 1,
+    paddingTop: 24,
+    paddingHorizontal: 12,
+    paddingBottom: 18,
+  },
+  webSidebarNav: { flex: 1, gap: 4 },
+  webSidebarItem: {
+    minHeight: 48,
+    borderRadius: 6,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    paddingHorizontal: 12,
+  },
+  webSidebarLabel: { flex: 1, fontSize: 14, fontWeight: '600' },
+  webBadge: {
+    minWidth: 20,
+    height: 20,
+    borderRadius: 10,
+    backgroundColor: '#E87852',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  webBadgeText: { color: '#FFFFFF', fontSize: 10, fontWeight: '800' },
+  webUpgradeCard: {
+    borderRadius: 8,
+    backgroundColor: '#173B40',
+    padding: 14,
+    gap: 10,
+  },
+  webUpgradeTitle: { color: '#FFFFFF', fontSize: 13, fontWeight: '800' },
+  webUpgradeText: { color: '#C4D5D4', fontSize: 11, marginTop: 3 },
+  webUpgradeAction: { color: '#FFFFFF', fontSize: 12, fontWeight: '800' },
   tabIcon: {
     fontSize: 24,
     opacity: 0.5,

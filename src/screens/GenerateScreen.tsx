@@ -555,7 +555,7 @@ const styles = StyleSheet.create({
   },
   webContent: {
     width: '100%',
-    maxWidth: 880,
+    maxWidth: 1100,
     alignSelf: 'center',
     paddingHorizontal: 32,
     paddingTop: 32,
@@ -594,8 +594,9 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   webOption: {
-    flex: 0,
-    minWidth: 110,
+    flex: 1,
+    minWidth: 120,
+    maxWidth: 180,
     borderWidth: 1,
     borderRadius: 6,
     paddingVertical: 12,
