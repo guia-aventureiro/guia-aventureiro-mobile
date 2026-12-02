@@ -329,14 +329,16 @@ export const GenerateScreen = ({ navigation }: any) => {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, Platform.OS === 'web' && styles.webContent]}
           keyboardShouldPersistTaps="always"
           removeClippedSubviews={false}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
         >
           <View style={styles.header}>
-            <Text style={[styles.title, { color: colors.text }]}>✨ Criar Roteiro com IA</Text>
+            <Text style={[styles.title, { color: colors.text }]}>
+              {Platform.OS === 'web' ? 'Criar roteiro' : '✨ Criar Roteiro com IA'}
+            </Text>
             <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
               Preencha as informações e deixe a IA criar um roteiro personalizado para você!
             </Text>
@@ -431,6 +433,7 @@ export const GenerateScreen = ({ navigation }: any) => {
                   key={option.value}
                   style={[
                     styles.optionCard,
+                    Platform.OS === 'web' && styles.webOption,
                     {
                       backgroundColor: colors.card,
                       borderColor: budgetLevel === option.value ? colors.primary : colors.border,
@@ -438,9 +441,11 @@ export const GenerateScreen = ({ navigation }: any) => {
                     budgetLevel === option.value && { backgroundColor: colors.primary + '10' },
                   ]}
                   onPress={() => setBudgetLevel(option.value as any)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: budgetLevel === option.value }}
                   testID={`generate-budget-${option.value}`}
                 >
-                  <Text style={styles.optionIcon}>{option.icon}</Text>
+                  {Platform.OS !== 'web' && <Text style={styles.optionIcon}>{option.icon}</Text>}
                   <Text
                     style={[
                       styles.optionLabel,
@@ -463,6 +468,7 @@ export const GenerateScreen = ({ navigation }: any) => {
                   key={option.value}
                   style={[
                     styles.optionCard,
+                    Platform.OS === 'web' && styles.webOption,
                     {
                       backgroundColor: colors.card,
                       borderColor: travelStyle === option.value ? colors.primary : colors.border,
@@ -470,9 +476,11 @@ export const GenerateScreen = ({ navigation }: any) => {
                     travelStyle === option.value && { backgroundColor: colors.primary + '10' },
                   ]}
                   onPress={() => setTravelStyle(option.value as any)}
+                  accessibilityRole="radio"
+                  accessibilityState={{ checked: travelStyle === option.value }}
                   testID={`generate-style-${option.value}`}
                 >
-                  <Text style={styles.optionIcon}>{option.icon}</Text>
+                  {Platform.OS !== 'web' && <Text style={styles.optionIcon}>{option.icon}</Text>}
                   <Text
                     style={[
                       styles.optionLabel,
@@ -491,7 +499,11 @@ export const GenerateScreen = ({ navigation }: any) => {
             title="Gerar roteiro com IA"
             onPress={handleGenerate}
             loading={loading}
-            style={styles.generateButton}
+            style={
+              Platform.OS === 'web'
+                ? { ...styles.generateButton, ...styles.webGenerateButton }
+                : styles.generateButton
+            }
             testID="generate-submit"
           />
           <Toast
@@ -541,6 +553,13 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
+  webContent: {
+    width: '100%',
+    maxWidth: 880,
+    alignSelf: 'center',
+    paddingHorizontal: 32,
+    paddingTop: 32,
+  },
   header: {
     marginBottom: 32,
   },
@@ -574,6 +593,14 @@ const styles = StyleSheet.create({
     padding: 16,
     alignItems: 'center',
   },
+  webOption: {
+    flex: 0,
+    minWidth: 110,
+    borderWidth: 1,
+    borderRadius: 6,
+    paddingVertical: 12,
+    paddingHorizontal: 20,
+  },
   optionCardSelected: {},
   optionIcon: {
     fontSize: 32,
@@ -587,6 +614,7 @@ const styles = StyleSheet.create({
   generateButton: {
     marginTop: 16,
   },
+  webGenerateButton: { alignSelf: 'flex-start', minWidth: 220 },
   manualInputs: {
     flexDirection: 'row',
     gap: 12,

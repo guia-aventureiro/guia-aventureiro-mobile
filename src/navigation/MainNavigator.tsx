@@ -10,7 +10,8 @@ import { EditPreferencesScreen } from '../screens/EditPreferencesScreen';
 import { AchievementsScreen } from '../screens/AchievementsScreen';
 import { ExploreScreen } from '../screens/ExploreScreen';
 import { useColors } from '../hooks/useColors';
-import { Text, StyleSheet } from 'react-native';
+import { Platform, Text, StyleSheet, useWindowDimensions } from 'react-native';
+import { MaterialCommunityIcons } from '@expo/vector-icons';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { EditItineraryScreen } from '../screens/EditItineraryScreen';
 import { NotificationsScreen } from '../screens/NotificationsScreen';
@@ -138,27 +139,48 @@ export const MainNavigator = () => {
   const colors = useColors();
   const { unreadCount } = useNotifications();
   const insets = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
 
   return (
     <Tab.Navigator
       id="MainTabs"
       screenOptions={{
         headerShown: false,
+        sceneStyle:
+          Platform.OS === 'web'
+            ? { width: '100%', maxWidth: 1200, alignSelf: 'center' }
+            : undefined,
+        tabBarPosition: isDesktopWeb ? 'left' : 'bottom',
+        tabBarLabelPosition: isDesktopWeb ? 'beside-icon' : 'below-icon',
         tabBarActiveTintColor: colors.primary,
         tabBarInactiveTintColor: colors.textSecondary,
-        tabBarStyle: {
-          paddingBottom: insets.bottom + 4,
-          paddingTop: 8,
-          height: 60 + insets.bottom,
-          borderTopWidth: 1,
-          borderTopColor: colors.border,
-          backgroundColor: colors.card,
-        },
+        tabBarStyle: isDesktopWeb
+          ? {
+              width: 220,
+              paddingTop: 24,
+              paddingHorizontal: 12,
+              borderRightWidth: 1,
+              borderRightColor: colors.border,
+              backgroundColor: colors.card,
+            }
+          : {
+              paddingBottom: insets.bottom + 4,
+              paddingTop: 8,
+              height: 60 + insets.bottom,
+              borderTopWidth: 1,
+              borderTopColor: colors.border,
+              backgroundColor: colors.card,
+            },
         tabBarLabelStyle: {
-          fontSize: 12,
+          fontSize: isDesktopWeb ? 14 : 12,
           fontWeight: '600',
-          marginBottom: 5,
+          marginBottom: isDesktopWeb ? 0 : 5,
         },
+        tabBarItemStyle: isDesktopWeb
+          ? { height: 48, borderRadius: 6, marginBottom: 4 }
+          : undefined,
+        tabBarActiveBackgroundColor: isDesktopWeb ? '#E8F2F4' : undefined,
         tabBarAccessibilityLabel: 'main-tabs',
       }}
     >
@@ -167,7 +189,12 @@ export const MainNavigator = () => {
         component={DashboardStack}
         options={{
           tabBarLabel: 'Roteiros',
-          tabBarIcon: ({ focused }) => <TabIcon icon="🗺️" focused={focused} />,
+          tabBarIcon: ({ focused, color }) =>
+            Platform.OS === 'web' ? (
+              <MaterialCommunityIcons name="map-outline" size={22} color={color} />
+            ) : (
+              <TabIcon icon="🗺️" focused={focused} />
+            ),
           tabBarAccessibilityLabel: 'tab-dashboard',
           tabBarButtonTestID: 'tab-dashboard',
         }}
@@ -177,7 +204,12 @@ export const MainNavigator = () => {
         component={ExploreStack}
         options={{
           tabBarLabel: 'Explorar',
-          tabBarIcon: ({ focused }) => <TabIcon icon="🌍" focused={focused} />,
+          tabBarIcon: ({ focused, color }) =>
+            Platform.OS === 'web' ? (
+              <MaterialCommunityIcons name="compass-outline" size={22} color={color} />
+            ) : (
+              <TabIcon icon="🌍" focused={focused} />
+            ),
           tabBarAccessibilityLabel: 'tab-explore',
           tabBarButtonTestID: 'tab-explore',
         }}
@@ -187,7 +219,12 @@ export const MainNavigator = () => {
         component={GenerateStack}
         options={{
           tabBarLabel: 'Criar',
-          tabBarIcon: ({ focused }) => <TabIcon icon="➕" focused={focused} />,
+          tabBarIcon: ({ focused, color }) =>
+            Platform.OS === 'web' ? (
+              <MaterialCommunityIcons name="plus-circle-outline" size={22} color={color} />
+            ) : (
+              <TabIcon icon="➕" focused={focused} />
+            ),
           tabBarAccessibilityLabel: 'tab-generate',
           tabBarButtonTestID: 'tab-generate',
         }}
@@ -197,7 +234,12 @@ export const MainNavigator = () => {
         component={NotificationsStack}
         options={{
           tabBarLabel: 'Alertas',
-          tabBarIcon: ({ focused }) => <TabIcon icon="🔔" focused={focused} />,
+          tabBarIcon: ({ focused, color }) =>
+            Platform.OS === 'web' ? (
+              <MaterialCommunityIcons name="bell-outline" size={22} color={color} />
+            ) : (
+              <TabIcon icon="🔔" focused={focused} />
+            ),
           tabBarBadge: unreadCount > 0 ? unreadCount : undefined,
           tabBarAccessibilityLabel: 'tab-notifications',
           tabBarButtonTestID: 'tab-notifications',
@@ -208,7 +250,12 @@ export const MainNavigator = () => {
         component={ProfileStack}
         options={{
           tabBarLabel: 'Perfil',
-          tabBarIcon: ({ focused }) => <TabIcon icon="👤" focused={focused} />,
+          tabBarIcon: ({ focused, color }) =>
+            Platform.OS === 'web' ? (
+              <MaterialCommunityIcons name="account-circle-outline" size={22} color={color} />
+            ) : (
+              <TabIcon icon="👤" focused={focused} />
+            ),
           tabBarAccessibilityLabel: 'tab-profile',
           tabBarButtonTestID: 'tab-profile',
         }}

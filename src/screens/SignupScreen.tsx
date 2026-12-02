@@ -13,6 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { useColors } from '../hooks/useColors';
+import { WebAuthLayout } from '../components/WebAuthLayout';
 import {
   validatePasswordStrength,
   getPasswordStrengthColor,
@@ -100,137 +101,148 @@ export const SignupScreen = ({ navigation }: any) => {
     }
   };
 
-  return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Text style={styles.logo}>✈️</Text>
-          <Text style={[styles.title, { color: colors.text }]}>Guia do Aventureiro</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Crie sua conta</Text>
-        </View>
-
-        <View style={styles.form}>
-          <Input
-            label="Nome completo"
-            placeholder="Seu nome"
-            value={name}
-            onChangeText={setName}
-            error={errors.name}
-            autoCapitalize="words"
-            testID="signup-name"
-          />
-
-          <Input
-            label="Email"
-            placeholder="seu@email.com"
-            value={email}
-            onChangeText={setEmail}
-            error={errors.email}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            testID="signup-email"
-          />
-
-          <Input
-            label="Senha"
-            placeholder="Mínimo 6 caracteres"
-            value={password}
-            onChangeText={handlePasswordChange}
-            error={errors.password}
-            secureTextEntry
-            autoCapitalize="none"
-            testID="signup-password"
-          />
-
-          {password.length > 0 && (
-            <View style={styles.strengthContainer}>
-              <View style={styles.strengthHeader}>
-                <Text style={[styles.strengthLabel, { color: colors.textSecondary }]}>
-                  Força da senha:
+  const formContent = (
+    <>
+      <Input
+        label="Nome completo"
+        placeholder="Seu nome"
+        value={name}
+        onChangeText={setName}
+        error={errors.name}
+        autoCapitalize="words"
+        testID="signup-name"
+      />
+      <Input
+        label="E-mail"
+        placeholder="seu@email.com"
+        value={email}
+        onChangeText={setEmail}
+        error={errors.email}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        testID="signup-email"
+      />
+      <Input
+        label="Senha"
+        placeholder="Crie uma senha forte"
+        value={password}
+        onChangeText={handlePasswordChange}
+        error={errors.password}
+        secureTextEntry
+        autoCapitalize="none"
+        testID="signup-password"
+      />
+      {password.length > 0 && (
+        <View style={styles.strengthContainer}>
+          <View style={styles.strengthHeader}>
+            <Text style={[styles.strengthLabel, { color: colors.textSecondary }]}>
+              Força da senha
+            </Text>
+            <Text
+              style={[
+                styles.strengthValue,
+                { color: getPasswordStrengthColor(passwordStrength.score) },
+              ]}
+            >
+              {getPasswordStrengthLabel(passwordStrength.score)}
+            </Text>
+          </View>
+          <View style={styles.strengthBar}>
+            {[0, 1, 2, 3, 4].map((level) => (
+              <View
+                key={level}
+                style={[
+                  styles.strengthBarSegment,
+                  {
+                    backgroundColor:
+                      level <= passwordStrength.score
+                        ? getPasswordStrengthColor(passwordStrength.score)
+                        : colors.border,
+                  },
+                ]}
+              />
+            ))}
+          </View>
+          {passwordStrength.feedback.length > 0 && (
+            <View style={styles.feedbackContainer}>
+              {passwordStrength.feedback.slice(0, 2).map((feedback, index) => (
+                <Text key={index} style={[styles.feedbackText, { color: colors.textSecondary }]}>
+                  {feedback}
                 </Text>
-                <Text
-                  style={[
-                    styles.strengthValue,
-                    { color: getPasswordStrengthColor(passwordStrength.score) },
-                  ]}
-                >
-                  {getPasswordStrengthLabel(passwordStrength.score)}
-                </Text>
-              </View>
-              <View style={styles.strengthBar}>
-                {[0, 1, 2, 3, 4].map((level) => (
-                  <View
-                    key={level}
-                    style={[
-                      styles.strengthBarSegment,
-                      {
-                        backgroundColor:
-                          level <= passwordStrength.score
-                            ? getPasswordStrengthColor(passwordStrength.score)
-                            : colors.border,
-                      },
-                    ]}
-                  />
-                ))}
-              </View>
-              {passwordStrength.feedback.length > 0 && (
-                <View style={styles.feedbackContainer}>
-                  {passwordStrength.feedback.slice(0, 2).map((feedback, index) => (
-                    <Text
-                      key={index}
-                      style={[styles.feedbackText, { color: colors.textSecondary }]}
-                    >
-                      • {feedback}
-                    </Text>
-                  ))}
-                </View>
-              )}
+              ))}
             </View>
           )}
-
-          <Input
-            label="Confirmar senha"
-            placeholder="Digite novamente"
-            value={confirmPassword}
-            onChangeText={setConfirmPassword}
-            error={errors.confirmPassword}
-            secureTextEntry
-            autoCapitalize="none"
-            testID="signup-confirm-password"
-          />
-
-          <Button
-            title="Criar conta"
-            onPress={handleSignup}
-            loading={loading}
-            style={styles.signupButton}
-            testID="signup-submit"
-          />
-
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Login')}
-            style={styles.loginLink}
-            testID="signup-go-login"
-          >
-            <Text style={[styles.loginText, { color: colors.textSecondary }]}>
-              Já tem uma conta?{' '}
-              <Text style={[styles.loginTextBold, { color: colors.primary }]}>Entrar</Text>
-            </Text>
-          </TouchableOpacity>
         </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+      )}
+      <Input
+        label="Confirmar senha"
+        placeholder="Digite novamente"
+        value={confirmPassword}
+        onChangeText={setConfirmPassword}
+        error={errors.confirmPassword}
+        secureTextEntry
+        autoCapitalize="none"
+        testID="signup-confirm-password"
+      />
+      <Button
+        title="Criar conta"
+        onPress={handleSignup}
+        loading={loading}
+        style={styles.signupButton}
+        testID="signup-submit"
+      />
+      <TouchableOpacity
+        onPress={() => navigation.navigate('Login')}
+        style={styles.loginLink}
+        testID="signup-go-login"
+      >
+        <Text style={[styles.loginText, { color: colors.textSecondary }]}>
+          Já tem uma conta?{' '}
+          <Text style={[styles.loginTextBold, { color: colors.primary }]}>Entrar</Text>
+        </Text>
+      </TouchableOpacity>
+    </>
+  );
+
+  if (Platform.OS === 'web') {
+    return (
+      <WebAuthLayout
+        navigation={navigation}
+        eyebrow="CRIE SUA CONTA"
+        title="Seu próximo roteiro começa aqui."
+        description="Organize suas viagens, acompanhe o orçamento e compartilhe seus planos."
+      >
+        {formContent}
+      </WebAuthLayout>
+    );
+  }
+
+  return (
+    <View style={[styles.screenRoot, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.header}>
+            <Text style={styles.logo}>✈️</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Guia do Aventureiro</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Crie sua conta</Text>
+          </View>
+          <View style={styles.form}>{formContent}</View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  screenRoot: { flex: 1 },
+  container: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -255,9 +267,7 @@ const styles = StyleSheet.create({
   form: {
     width: '100%',
   },
-  signupButton: {
-    marginTop: 8,
-  },
+  signupButton: { width: '100%', marginTop: 8 },
   loginLink: {
     marginTop: 24,
     alignItems: 'center',

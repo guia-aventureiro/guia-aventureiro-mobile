@@ -1,5 +1,6 @@
 import React, { createContext, useState, useContext, useEffect, ReactNode } from 'react';
 import api from '../services/api';
+import { useAuth } from './AuthContext';
 
 interface UserLimits {
   itineraries: { used: number; limit: number; unlimited: boolean };
@@ -32,10 +33,17 @@ interface UserProviderProps {
 }
 
 export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
+  const { user, isLoading: authLoading } = useAuth();
   const [subscription, setSubscription] = useState<UserSubscription | null>(null);
   const [loading, setLoading] = useState(true);
 
   const loadSubscription = async () => {
+    if (!user) {
+      setSubscription(null);
+      setLoading(false);
+      return;
+    }
+
     try {
       const { data } = await api.get('/subscriptions/my-subscription');
       setSubscription(data);
@@ -50,13 +58,21 @@ export const UserProvider: React.FC<UserProviderProps> = ({ children }) => {
   };
 
   const refreshUser = async () => {
+    if (!user) {
+      setSubscription(null);
+      setLoading(false);
+      return;
+    }
+
     setLoading(true);
     await loadSubscription();
   };
 
   useEffect(() => {
-    loadSubscription();
-  }, []);
+    if (!authLoading) {
+      void loadSubscription();
+    }
+  }, [user, authLoading]);
 
   const isPremium = subscription?.plan === 'premium' && subscription?.status === 'active';
 

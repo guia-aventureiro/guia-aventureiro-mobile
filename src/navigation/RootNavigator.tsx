@@ -8,7 +8,9 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAuth } from '../contexts/AuthContext';
 import { useUser } from '../contexts/UserContext';
 import { AuthNavigator } from './AuthNavigator';
+import { WebPublicNavigator } from './WebPublicNavigator';
 import { MainNavigator } from './MainNavigator';
+import { WebSiteLayout } from '../components/WebSiteChrome';
 import { OnboardingScreen } from '../screens/OnboardingScreen';
 import { SplashScreen } from '../components/SplashScreen';
 import { SharedItineraryScreen } from '../screens/SharedItineraryScreen';
@@ -171,6 +173,11 @@ export const RootNavigator = () => {
 
   const checkOnboarding = async () => {
     try {
+      if (Platform.OS === 'web') {
+        setShowOnboarding(false);
+        return;
+      }
+
       const skipOnboarding = await AsyncStorage.getItem('@guia_aventureiro:skip_onboarding');
       // Se há um link compartilhado pendente, não bloquear com o onboarding
       if (!pendingShareIdRef.current) {
@@ -188,7 +195,7 @@ export const RootNavigator = () => {
 
   // Se não tem usuário e nunca viu o onboarding, mostrar
   // (exceto quando há um link compartilhado pendente — conteúdo primeiro)
-  if (!user && showOnboarding && !pendingShareId) {
+  if (Platform.OS !== 'web' && !user && showOnboarding && !pendingShareId) {
     return <OnboardingScreen onComplete={() => setShowOnboarding(false)} />;
   }
 
@@ -215,15 +222,32 @@ export const RootNavigator = () => {
       >
         <Stack.Navigator id="Root" screenOptions={{ headerShown: false }}>
           <Stack.Screen name="Main">
-            {() => (user ? <MainNavigator /> : <AuthNavigator />)}
-          </Stack.Screen>
-          <Stack.Screen
-            name="SharedItinerary"
-            component={SharedItineraryScreen}
-            options={{
-              presentation: 'card',
+            {({ navigation }) => {
+              const screen = user ? (
+                <MainNavigator />
+              ) : Platform.OS === 'web' ? (
+                <WebPublicNavigator />
+              ) : (
+                <AuthNavigator />
+              );
+
+              return Platform.OS === 'web' && user ? (
+                <WebSiteLayout navigation={navigation}>{screen}</WebSiteLayout>
+              ) : (
+                screen
+              );
             }}
-          />
+          </Stack.Screen>
+          <Stack.Screen name="SharedItinerary" options={{ presentation: 'card' }}>
+            {({ navigation, route }) => {
+              const screen = <SharedItineraryScreen navigation={navigation} route={route} />;
+              return Platform.OS === 'web' ? (
+                <WebSiteLayout navigation={navigation}>{screen}</WebSiteLayout>
+              ) : (
+                screen
+              );
+            }}
+          </Stack.Screen>
         </Stack.Navigator>
       </NavigationContainer>
     </SafeAreaProvider>

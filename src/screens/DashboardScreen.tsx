@@ -291,9 +291,11 @@ export const DashboardScreen = ({ navigation }: any) => {
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <View style={[styles.header, Platform.OS === 'web' && styles.webHeader]}>
           <View>
-            <Text style={styles.greeting}>Olá, {user?.name}! 👋</Text>
+            <Text style={[styles.greeting, Platform.OS === 'web' && styles.webGreeting]}>
+              {Platform.OS === 'web' ? 'Meus roteiros' : `Olá, ${user?.name}! 👋`}
+            </Text>
             <Text style={styles.subtitle}>Carregando roteiros...</Text>
           </View>
         </View>
@@ -309,9 +311,11 @@ export const DashboardScreen = ({ navigation }: any) => {
   if (hasError) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <View style={[styles.header, Platform.OS === 'web' && styles.webHeader]}>
           <View>
-            <Text style={styles.greeting}>Olá, {user?.name}! 👋</Text>
+            <Text style={[styles.greeting, Platform.OS === 'web' && styles.webGreeting]}>
+              {Platform.OS === 'web' ? 'Meus roteiros' : `Olá, ${user?.name}! 👋`}
+            </Text>
             <Text style={styles.subtitle}>Seus roteiros de viagem</Text>
           </View>
         </View>
@@ -334,17 +338,32 @@ export const DashboardScreen = ({ navigation }: any) => {
     >
       {offlineEnabled && <OfflineIndicator />}
 
-      <View style={{ flex: 1 }}>
+      <View style={[styles.dashboardContent, Platform.OS === 'web' && styles.webDashboardContent]}>
         <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
           <View style={{ flex: 1 }}>
             <View
               style={[
                 styles.header,
+                Platform.OS === 'web' && styles.webHeader,
                 { backgroundColor: colors.card, borderBottomColor: colors.border },
               ]}
             >
-              <Text style={[styles.greeting, { color: colors.text }]}>Olá, {user?.name}! 👋</Text>
-              <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              <Text
+                style={[
+                  styles.greeting,
+                  Platform.OS === 'web' && styles.webGreeting,
+                  { color: colors.text },
+                ]}
+              >
+                {Platform.OS === 'web' ? 'Meus roteiros' : `Olá, ${user?.name}! 👋`}
+              </Text>
+              <Text
+                style={[
+                  styles.subtitle,
+                  Platform.OS === 'web' && styles.webSubtitle,
+                  { color: colors.textSecondary },
+                ]}
+              >
                 {filteredItineraries.length}{' '}
                 {filteredItineraries.length === 1 ? 'roteiro' : 'roteiros'}
               </Text>
@@ -562,6 +581,8 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  dashboardContent: { flex: 1 },
+  webDashboardContent: { width: '100%', maxWidth: 1200, alignSelf: 'center' },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -573,16 +594,19 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
     alignItems: 'center',
   },
+  webHeader: { alignItems: 'flex-start', paddingHorizontal: 24, paddingVertical: 24 },
   greeting: {
     fontSize: 28,
     fontWeight: 'bold',
     textAlign: 'center',
   },
+  webGreeting: { fontSize: 24, textAlign: 'left' },
   subtitle: {
     fontSize: 13,
     marginTop: 2,
     textAlign: 'center',
   },
+  webSubtitle: { textAlign: 'left', marginTop: 4 },
   addButton: {
     width: 44,
     height: 44,

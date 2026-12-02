@@ -13,6 +13,7 @@ import { useAuth } from '../contexts/AuthContext';
 import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { useColors } from '../hooks/useColors';
+import { WebAuthLayout } from '../components/WebAuthLayout';
 
 export const LoginScreen = ({ navigation }: any) => {
   const colors = useColors();
@@ -59,70 +60,89 @@ export const LoginScreen = ({ navigation }: any) => {
     }
   };
 
+  const formContent = (
+    <>
+      <Input
+        label="E-mail"
+        placeholder="seu@email.com"
+        value={email}
+        onChangeText={setEmail}
+        error={errors.email}
+        keyboardType="email-address"
+        autoCapitalize="none"
+        autoCorrect={false}
+        testID="login-email"
+      />
+      <Input
+        label="Senha"
+        placeholder="Sua senha"
+        value={password}
+        onChangeText={setPassword}
+        error={errors.password}
+        secureTextEntry
+        autoCapitalize="none"
+        testID="login-password"
+      />
+      <Button
+        title="Entrar"
+        onPress={handleLogin}
+        loading={loading}
+        style={styles.loginButton}
+        testID="login-submit"
+      />
+      <TouchableOpacity
+        onPress={() => navigation.navigate('Signup')}
+        style={styles.signupLink}
+        testID="login-go-signup"
+      >
+        <Text style={[styles.signupText, { color: colors.textSecondary }]}>
+          Ainda não tem uma conta?{' '}
+          <Text style={[styles.signupTextBold, { color: colors.primary }]}>Criar conta</Text>
+        </Text>
+      </TouchableOpacity>
+    </>
+  );
+
+  if (Platform.OS === 'web') {
+    return (
+      <WebAuthLayout
+        navigation={navigation}
+        eyebrow="ACESSO À SUA CONTA"
+        title="Bom ter você de volta."
+        description="Entre para acessar seus roteiros e continuar planejando sua próxima viagem."
+      >
+        {formContent}
+      </WebAuthLayout>
+    );
+  }
+
   return (
-    <KeyboardAvoidingView
-      style={[styles.container, { backgroundColor: colors.background }]}
-      behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-    >
-      <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
-        <View style={styles.header}>
-          <Text style={styles.logo}>✈️</Text>
-          <Text style={[styles.title, { color: colors.text }]}>Guia do Aventureiro</Text>
-          <Text style={[styles.subtitle, { color: colors.textSecondary }]}>Entre na sua conta</Text>
-        </View>
-
-        <View style={styles.form}>
-          <Input
-            label="Email"
-            placeholder="seu@email.com"
-            value={email}
-            onChangeText={setEmail}
-            error={errors.email}
-            keyboardType="email-address"
-            autoCapitalize="none"
-            autoCorrect={false}
-            testID="login-email"
-          />
-
-          <Input
-            label="Senha"
-            placeholder="Sua senha"
-            value={password}
-            onChangeText={setPassword}
-            error={errors.password}
-            secureTextEntry
-            autoCapitalize="none"
-            testID="login-password"
-          />
-
-          <Button
-            title="Entrar"
-            onPress={handleLogin}
-            loading={loading}
-            style={styles.loginButton}
-            testID="login-submit"
-          />
-
-          <TouchableOpacity
-            onPress={() => navigation.navigate('Signup')}
-            style={styles.signupLink}
-            testID="login-go-signup"
-          >
-            <Text style={[styles.signupText, { color: colors.textSecondary }]}>
-              Não tem uma conta?{' '}
-              <Text style={[styles.signupTextBold, { color: colors.primary }]}>Criar conta</Text>
+    <View style={[styles.screenRoot, { backgroundColor: colors.background }]}>
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+      >
+        <ScrollView
+          contentContainerStyle={styles.scrollContent}
+          keyboardShouldPersistTaps="handled"
+        >
+          <View style={styles.header}>
+            <Text style={styles.logo}>✈️</Text>
+            <Text style={[styles.title, { color: colors.text }]}>Guia do Aventureiro</Text>
+            <Text style={[styles.subtitle, { color: colors.textSecondary }]}>
+              Entre na sua conta
             </Text>
-          </TouchableOpacity>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+          </View>
+          <View style={styles.form}>{formContent}</View>
+        </ScrollView>
+      </KeyboardAvoidingView>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  container: {
-    flex: 1,
-  },
+  screenRoot: { flex: 1 },
+  container: { flex: 1 },
   scrollContent: {
     flexGrow: 1,
     justifyContent: 'center',
@@ -147,9 +167,7 @@ const styles = StyleSheet.create({
   form: {
     width: '100%',
   },
-  loginButton: {
-    marginTop: 8,
-  },
+  loginButton: { width: '100%', marginTop: 8 },
   signupLink: {
     marginTop: 24,
     alignItems: 'center',
