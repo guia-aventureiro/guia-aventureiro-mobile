@@ -7,9 +7,9 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
-  Dimensions,
   Linking,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -22,10 +22,9 @@ import { Plan, BillingCycle, PlanDetails } from '../types/subscription';
 import { showAlert } from '../components/CustomAlert';
 import * as subscriptionService from '../services/subscriptionService';
 
-const { width } = Dimensions.get('window');
-const CARD_WIDTH = width - 64;
-
 export const PricingScreen = ({ navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const colors = useColors();
   const { data: plansData, isLoading: loadingPlans } = usePlans();
   const {
@@ -135,6 +134,7 @@ export const PricingScreen = ({ navigation }: any) => {
         key={plan.id}
         style={[
           styles.planCard,
+          isDesktopWeb && styles.planCardWeb,
           { backgroundColor: colors.card, borderColor: colors.border },
           plan.popular && styles.popularCard,
           isCurrentPlan && [styles.currentPlanCard, { borderColor: colors.primary }],
@@ -279,17 +279,31 @@ export const PricingScreen = ({ navigation }: any) => {
       edges={['top']}
     >
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
+      <View style={[styles.header, isDesktopWeb && styles.headerWeb]}>
+        <TouchableOpacity
+          onPress={() => {
+            if (Platform.OS === 'web' && navigation.getState().routeNames.includes('ProfileMain')) {
+              navigation.navigate('ProfileMain');
+            } else {
+              navigation.goBack();
+            }
+          }}
+          style={styles.backButton}
+          accessibilityRole="button"
+          accessibilityLabel="Voltar"
+        >
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
         <Text style={[styles.headerTitle, { color: colors.text }]}>Planos</Text>
         <View style={{ width: 40 }} />
       </View>
 
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContent}>
+      <ScrollView
+        showsVerticalScrollIndicator={false}
+        contentContainerStyle={[styles.scrollContent, isDesktopWeb && styles.scrollContentWeb]}
+      >
         {/* Billing Cycle Toggle */}
-        <View style={styles.cycleContainer}>
+        <View style={[styles.cycleContainer, isDesktopWeb && styles.cycleContainerWeb]}>
           <TouchableOpacity
             style={[
               styles.cycleButton,
@@ -337,7 +351,9 @@ export const PricingScreen = ({ navigation }: any) => {
         </View>
 
         {/* Plans */}
-        <View style={styles.plansContainer}>{plans.map((plan) => renderPlanCard(plan))}</View>
+        <View style={[styles.plansContainer, isDesktopWeb && styles.plansContainerWeb]}>
+          {plans.map((plan) => renderPlanCard(plan))}
+        </View>
 
         {/* Manage Subscription (apenas para Premium) */}
         {currentPlan === 'premium' && (
@@ -402,6 +418,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
+  headerWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 22,
+  },
   backButton: {
     padding: 8,
   },
@@ -413,9 +436,20 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 24,
   },
+  scrollContentWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingBottom: 40,
+  },
   cycleContainer: {
     flexDirection: 'row',
     gap: 12,
+  },
+  cycleContainerWeb: {
+    width: 420,
+    alignSelf: 'center',
   },
   cycleButton: {
     flex: 1,
@@ -449,12 +483,20 @@ const styles = StyleSheet.create({
   plansContainer: {
     gap: 20,
   },
+  plansContainerWeb: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
   planCard: {
     padding: 24,
     borderRadius: 16,
     borderWidth: 2,
     gap: 16,
     position: 'relative',
+  },
+  planCardWeb: {
+    flex: 1,
+    minWidth: 0,
   },
   popularCard: {
     transform: [{ scale: 1.02 }],

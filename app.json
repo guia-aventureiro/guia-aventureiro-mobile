@@ -8,7 +8,11 @@
     "scheme": "guiaaventureiro",
     "userInterfaceStyle": "automatic",
     "description": "Planeje suas viagens com Inteligência Artificial. Roteiros personalizados, controle de orçamento e muito mais!",
-    "platforms": ["ios", "android", "web"],
+    "platforms": [
+      "ios",
+      "android",
+      "web"
+    ],
     "primaryColor": "#005A8D",
     "splash": {
       "image": "./assets/splash-icon.png",
@@ -18,12 +22,16 @@
     "updates": {
       "fallbackToCacheTimeout": 0
     },
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "bundleIdentifier": "com.guiaaventureiro.app",
       "supportsTablet": true,
       "buildNumber": "1.0.0",
-      "associatedDomains": ["applinks:share.guiaaventureiro.app"],
+      "associatedDomains": [
+        "applinks:share.guiaaventureiro.app"
+      ],
       "infoPlist": {
         "NSCameraUsageDescription": "Permitir acesso à câmera para tirar fotos dos seus roteiros.",
         "NSPhotoLibraryUsageDescription": "Permitir acesso à galeria para adicionar fotos aos roteiros.",
@@ -50,7 +58,10 @@
               "pathPrefix": "/r"
             }
           ],
-          "category": ["BROWSABLE", "DEFAULT"]
+          "category": [
+            "BROWSABLE",
+            "DEFAULT"
+          ]
         }
       ],
       "permissions": [
@@ -89,7 +100,8 @@
           "mode": "production"
         }
       ],
-      "@react-native-firebase/app"
+      "@react-native-firebase/app",
+      "expo-asset"
     ],
     "extra": {
       "eas": {

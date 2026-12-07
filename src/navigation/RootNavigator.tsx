@@ -29,6 +29,7 @@ export const RootNavigator = () => {
   const navigationRef = useRef<any>(null);
   const routeNameRef = useRef<string | undefined>(undefined);
   const navigationReadyRef = useRef(false);
+  const guestDraftRedirectedRef = useRef(false);
 
   useEffect(() => {
     checkOnboarding();
@@ -52,6 +53,36 @@ export const RootNavigator = () => {
       analyticsService.setUserId(null);
     }
   }, [user]);
+
+  useEffect(() => {
+    if (
+      Platform.OS !== 'web' ||
+      !user ||
+      isTransitioning ||
+      typeof window === 'undefined' ||
+      guestDraftRedirectedRef.current ||
+      !window.sessionStorage.getItem('guestItineraryDraft')
+    ) {
+      return;
+    }
+
+    let attempts = 0;
+    const timer = setInterval(() => {
+      const navigation = navigationRef.current;
+      if (navigation?.isReady?.()) {
+        guestDraftRedirectedRef.current = true;
+        clearInterval(timer);
+        navigation.navigate('Main', {
+          screen: 'Generate',
+          params: { screen: 'GenerateMain' },
+        });
+      } else if (++attempts >= 40) {
+        clearInterval(timer);
+      }
+    }, 100);
+
+    return () => clearInterval(timer);
+  }, [user, isTransitioning]);
 
   // Tratar deep links e universal links
   useEffect(() => {

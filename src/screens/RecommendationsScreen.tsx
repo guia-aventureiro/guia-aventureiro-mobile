@@ -9,14 +9,13 @@ import {
   Image,
   ActivityIndicator,
   RefreshControl,
-  Dimensions,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import api from '../services/api';
 import { useColors } from '../hooks/useColors';
 import { SmartImage } from '../components/SmartImage';
-
-const { width } = Dimensions.get('window');
 
 interface Destination {
   city: string;
@@ -42,6 +41,8 @@ interface Itinerary {
 }
 
 export const RecommendationsScreen = ({ navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const colors = useColors();
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
@@ -119,7 +120,11 @@ export const RecommendationsScreen = ({ navigation }: any) => {
     (destination: Destination, index: number) => (
       <TouchableOpacity
         key={index}
-        style={[styles.destinationCard, { backgroundColor: colors.card }]}
+        style={[
+          styles.destinationCard,
+          isDesktopWeb && styles.destinationCardWeb,
+          { backgroundColor: colors.card },
+        ]}
         onPress={() => {
           // Navegar para criar roteiro com destino pré-selecionado
           navigation.navigate('Generate', {
@@ -151,14 +156,18 @@ export const RecommendationsScreen = ({ navigation }: any) => {
         </View>
       </TouchableOpacity>
     ),
-    [navigation, colors]
+    [navigation, colors, isDesktopWeb]
   );
 
   const renderItineraryCard = useCallback(
     (itinerary: Itinerary) => (
       <TouchableOpacity
         key={itinerary._id}
-        style={[styles.itineraryCard, { backgroundColor: colors.card }]}
+        style={[
+          styles.itineraryCard,
+          isDesktopWeb && styles.itineraryCardWeb,
+          { backgroundColor: colors.card },
+        ]}
         onPress={() => navigation.navigate('ItineraryDetail', { id: itinerary._id })}
       >
         {itinerary.destination.coverImage ? (
@@ -208,7 +217,7 @@ export const RecommendationsScreen = ({ navigation }: any) => {
         </View>
       </TouchableOpacity>
     ),
-    [navigation, colors]
+    [navigation, colors, isDesktopWeb]
   );
 
   if (loading) {
@@ -222,7 +231,9 @@ export const RecommendationsScreen = ({ navigation }: any) => {
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { backgroundColor: colors.card }]}>
+      <View
+        style={[styles.header, isDesktopWeb && styles.webHeader, { backgroundColor: colors.card }]}
+      >
         <Text style={[styles.headerTitle, { color: colors.text }]}>Descubra</Text>
         <Text style={[styles.headerSubtitle, { color: colors.textSecondary }]}>
           Roteiros personalizados para você
@@ -233,6 +244,7 @@ export const RecommendationsScreen = ({ navigation }: any) => {
       <View
         style={[
           styles.tabContainer,
+          isDesktopWeb && styles.webTabContainer,
           { backgroundColor: colors.card, borderBottomColor: colors.border },
         ]}
       >
@@ -278,7 +290,7 @@ export const RecommendationsScreen = ({ navigation }: any) => {
 
       <ScrollView
         style={styles.scrollView}
-        contentContainerStyle={{ paddingBottom: 16 }}
+        contentContainerStyle={[styles.scrollContent, isDesktopWeb && styles.webScrollContent]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -309,13 +321,12 @@ export const RecommendationsScreen = ({ navigation }: any) => {
             <View style={styles.section}>
               <Text style={[styles.sectionTitle, { color: colors.text }]}>Recomendados</Text>
               {forYouRecommendations.length > 0 ? (
-                forYouRecommendations.map((item) => {
-                  // Pode ser destino ou roteiro
-                  if (item._id) {
-                    return renderItineraryCard(item);
-                  }
-                  return null;
-                })
+                <View style={[styles.itineraryGrid, isDesktopWeb && styles.itineraryGridWeb]}>
+                  {forYouRecommendations.map((item) => {
+                    if (item._id) return renderItineraryCard(item);
+                    return null;
+                  })}
+                </View>
               ) : (
                 <View style={styles.emptyContainer}>
                   <Ionicons name="compass-outline" size={64} color={colors.textLight} />
@@ -337,7 +348,9 @@ export const RecommendationsScreen = ({ navigation }: any) => {
               Últimos 7 dias
             </Text>
             {trendingItineraries.length > 0 ? (
-              trendingItineraries.map(renderItineraryCard)
+              <View style={[styles.itineraryGrid, isDesktopWeb && styles.itineraryGridWeb]}>
+                {trendingItineraries.map(renderItineraryCard)}
+              </View>
             ) : (
               <View style={styles.emptyContainer}>
                 <Ionicons name="trending-up-outline" size={64} color={colors.textLight} />
@@ -367,6 +380,14 @@ const styles = StyleSheet.create({
     paddingTop: 16,
     paddingBottom: 12,
   },
+  webHeader: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingTop: 24,
+    backgroundColor: 'transparent',
+  },
   headerTitle: {
     fontSize: 28,
     fontWeight: 'bold',
@@ -382,6 +403,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 16,
     paddingBottom: 8,
     borderBottomWidth: 1,
+  },
+  webTabContainer: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    backgroundColor: 'transparent',
   },
   tab: {
     paddingVertical: 8,
@@ -401,6 +429,16 @@ const styles = StyleSheet.create({
   },
   scrollView: {
     flex: 1,
+  },
+  scrollContent: {
+    paddingBottom: 16,
+  },
+  webScrollContent: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingBottom: 40,
   },
   section: {
     marginBottom: 24,
@@ -433,6 +471,10 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  destinationCardWeb: {
+    width: 200,
+    marginHorizontal: 6,
   },
   destinationImage: {
     width: '100%',
@@ -468,6 +510,20 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 2,
     elevation: 2,
+  },
+  itineraryGrid: {
+    gap: 12,
+  },
+  itineraryGridWeb: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'stretch',
+  },
+  itineraryCardWeb: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 320,
+    marginHorizontal: 0,
   },
   itineraryImage: {
     width: 100,

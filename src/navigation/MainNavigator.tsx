@@ -221,10 +221,7 @@ export const MainNavigator = () => {
       tabBar={isDesktopWeb ? (props) => <WebSidebar {...props} /> : undefined}
       screenOptions={{
         headerShown: false,
-        sceneStyle:
-          Platform.OS === 'web'
-            ? { width: '100%', maxWidth: 1500, alignSelf: 'center' }
-            : undefined,
+        sceneStyle: Platform.OS === 'web' ? { backgroundColor: colors.background } : undefined,
         tabBarPosition: isDesktopWeb ? 'left' : 'bottom',
         tabBarLabelPosition: isDesktopWeb ? 'beside-icon' : 'below-icon',
         tabBarActiveTintColor: colors.primary,

@@ -10,6 +10,8 @@ import {
   ActivityIndicator,
   RefreshControl,
   Image,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -49,6 +51,8 @@ const filterItinerariesByQuery = (items: PublicItinerary[], query: string): Publ
 };
 
 export const ExploreScreen = ({ navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const colors = useColors();
   const { user } = useAuth();
   const { toast, hideToast, error: showError } = useToast();
@@ -447,7 +451,11 @@ export const ExploreScreen = ({ navigation }: any) => {
               mockData: isMockId(item._id) ? item : undefined,
             })
           }
-          style={[styles.exploreCard, { backgroundColor: colors.card }]}
+          style={[
+            styles.exploreCard,
+            isDesktopWeb && styles.exploreCardWeb,
+            { backgroundColor: colors.card },
+          ]}
           activeOpacity={0.7}
         >
           {/* Imagem */}
@@ -516,7 +524,15 @@ export const ExploreScreen = ({ navigation }: any) => {
         </TouchableOpacity>
       );
     },
-    [savedItineraries, navigation, colors, handleToggleLike, handleToggleSave, user?._id]
+    [
+      savedItineraries,
+      navigation,
+      colors,
+      handleToggleLike,
+      handleToggleSave,
+      user?._id,
+      isDesktopWeb,
+    ]
   );
 
   if (loading) {
@@ -534,14 +550,26 @@ export const ExploreScreen = ({ navigation }: any) => {
     >
       {/* Header */}
       <View
-        style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
+        style={[
+          styles.header,
+          {
+            backgroundColor: Platform.OS === 'web' ? colors.background : colors.card,
+            borderBottomColor: colors.border,
+          },
+        ]}
       >
         <Text style={[styles.headerTitle, { color: colors.text }]}>🌍 Explorar</Text>
       </View>
 
       {/* Tabs */}
       <View
-        style={[styles.tabs, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
+        style={[
+          styles.tabs,
+          {
+            backgroundColor: Platform.OS === 'web' ? colors.background : colors.card,
+            borderBottomColor: colors.border,
+          },
+        ]}
       >
         <TouchableOpacity
           style={[styles.tab, activeTab === 'discover' && { borderBottomColor: colors.primary }]}
@@ -590,14 +618,17 @@ export const ExploreScreen = ({ navigation }: any) => {
           <View
             style={[
               styles.searchContainer,
-              { backgroundColor: colors.card, borderBottomColor: colors.border },
+              {
+                backgroundColor: Platform.OS === 'web' ? colors.background : colors.card,
+                borderBottomColor: colors.border,
+              },
             ]}
           >
             <TextInput
               style={[
                 styles.searchInput,
                 {
-                  backgroundColor: colors.background,
+                  backgroundColor: Platform.OS === 'web' ? colors.card : colors.background,
                   borderColor: colors.border,
                   color: colors.text,
                 },
@@ -616,7 +647,12 @@ export const ExploreScreen = ({ navigation }: any) => {
               <Text style={styles.searchButtonText}>🔍</Text>
             </TouchableOpacity>
           </View>
-          <View style={[styles.infoBar, { backgroundColor: colors.card }]}>
+          <View
+            style={[
+              styles.infoBar,
+              { backgroundColor: Platform.OS === 'web' ? colors.background : colors.card },
+            ]}
+          >
             <Text style={[styles.infoText, { color: colors.textSecondary }]}>
               💡 Exibindo apenas roteiros públicos de usuários com perfil público
             </Text>
@@ -629,7 +665,10 @@ export const ExploreScreen = ({ navigation }: any) => {
         data={currentData}
         renderItem={renderItineraryCard}
         keyExtractor={(item) => item._id}
-        contentContainerStyle={styles.list}
+        contentContainerStyle={[
+          styles.list,
+          Platform.OS === 'web' && currentData.length === 0 && styles.webEmptyList,
+        ]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -647,17 +686,40 @@ export const ExploreScreen = ({ navigation }: any) => {
           ) : null
         }
         ListEmptyComponent={
-          <View style={styles.emptyState}>
+          <View
+            style={[
+              styles.emptyState,
+              Platform.OS === 'web' && styles.webEmptyState,
+              Platform.OS === 'web' && { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <Text style={styles.emptyIcon}>
               {activeTab === 'discover' ? '🌍' : activeTab === 'featured' ? '⭐' : '🔖'}
             </Text>
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>
+            <Text
+              style={[
+                styles.emptyText,
+                Platform.OS === 'web' && styles.webEmptyTitle,
+                { color: Platform.OS === 'web' ? colors.text : colors.textSecondary },
+              ]}
+            >
               {activeTab === 'discover'
                 ? 'Nenhum roteiro encontrado'
                 : activeTab === 'featured'
                   ? 'Nenhum destaque disponível'
                   : 'Você ainda não salvou roteiros'}
             </Text>
+            {Platform.OS === 'web' && (
+              <Text style={[styles.webEmptyDescription, { color: colors.textSecondary }]}>
+                {activeTab === 'saved'
+                  ? 'Os roteiros que você salvar aparecerão aqui.'
+                  : activeTab === 'featured'
+                    ? 'Volte mais tarde para conferir novos destaques.'
+                    : searchQuery.trim()
+                      ? 'Tente buscar por outro destino ou país.'
+                      : 'Os roteiros públicos de outros viajantes aparecerão aqui.'}
+              </Text>
+            )}
           </View>
         }
       />
@@ -816,6 +878,15 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
     alignItems: 'center',
   },
+  webEmptyList: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 24 },
+  webEmptyState: {
+    flex: 1,
+    minHeight: 280,
+    justifyContent: 'center',
+    paddingHorizontal: 24,
+    borderWidth: 1,
+    borderRadius: 8,
+  },
   emptyIcon: {
     fontSize: 64,
     marginBottom: 16,
@@ -823,5 +894,13 @@ const styles = StyleSheet.create({
   emptyText: {
     fontSize: 16,
     textAlign: 'center',
+  },
+  webEmptyTitle: { fontSize: 19, fontWeight: '700' },
+  webEmptyDescription: {
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: 'center',
+    marginTop: 8,
+    maxWidth: 480,
   },
 });

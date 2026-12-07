@@ -20,7 +20,7 @@ export const WebSiteHeader = ({ navigation }: any) => {
   const isNarrow = width < 480;
   const greetingName = user?.name?.trim() || 'viajante';
 
-  const navigatePublicRoute = (routeName: 'Landing' | 'Login' | 'Signup') => {
+  const navigatePublicRoute = (routeName: 'Landing' | 'Login' | 'Signup' | 'GuestItinerary') => {
     const routeNames = navigation.getState?.().routeNames || [];
     if (routeNames.includes(routeName)) {
       navigation.navigate(routeName);
@@ -32,7 +32,13 @@ export const WebSiteHeader = ({ navigation }: any) => {
     }
     if (Platform.OS === 'web' && typeof window !== 'undefined') {
       const authRoute = routeName === 'Login' ? 'login' : routeName === 'Signup' ? 'signup' : '';
-      window.location.assign(authRoute ? `/?auth=${authRoute}` : '/');
+      window.location.assign(
+        routeName === 'GuestItinerary'
+          ? '/?journey=create'
+          : authRoute
+            ? `/?auth=${authRoute}`
+            : '/'
+      );
     }
   };
 
@@ -90,7 +96,7 @@ export const WebSiteHeader = ({ navigation }: any) => {
             <Text style={[styles.loginText, { color: colors.text }]}>Entrar</Text>
           </TouchableOpacity>
           <TouchableOpacity
-            onPress={() => navigatePublicRoute('Signup')}
+            onPress={() => navigatePublicRoute('GuestItinerary')}
             style={[
               styles.navCta,
               isNarrow && styles.navCtaCompact,
@@ -108,7 +114,7 @@ export const WebSiteHeader = ({ navigation }: any) => {
   );
 };
 
-export const WebSiteFooter = () => {
+export const WebSiteFooter = ({ compact = false }: { compact?: boolean }) => {
   const { width } = useWindowDimensions();
   const isWide = width >= 820;
 
@@ -126,7 +132,7 @@ export const WebSiteFooter = () => {
     );
 
   return (
-    <View style={styles.footer}>
+    <View style={[styles.footer, compact && styles.footerCompact]}>
       <View style={styles.footerContent}>
         <View style={[styles.footerMain, !isWide && styles.footerMainCompact]}>
           <Text style={styles.footerTagline}>Planejamento de viagem, no seu ritmo.</Text>
@@ -136,7 +142,7 @@ export const WebSiteFooter = () => {
             {renderLink('Contato', 'mailto:suporte@guiaaventureiro.com')}
           </View>
         </View>
-        <View style={styles.footerDivider} />
+        <View style={[styles.footerDivider, compact && styles.footerDividerCompact]} />
         <Text style={styles.footerCopyright}>
           © {new Date().getFullYear()} Guia do Aventureiro. Todos os direitos reservados.
         </Text>
@@ -148,16 +154,19 @@ export const WebSiteFooter = () => {
 export const WebSiteLayout: React.FC<{ navigation: any; children: ReactNode }> = ({
   navigation,
   children,
-}) => (
-  <View style={styles.layout}>
-    <WebSiteHeader navigation={navigation} />
-    <View style={styles.layoutContent}>{children}</View>
-    <WebSiteFooter />
-  </View>
-);
+}) => {
+  const colors = useColors();
+  return (
+    <View style={[styles.layout, { backgroundColor: colors.background }]}>
+      <WebSiteHeader navigation={navigation} />
+      <View style={styles.layoutContent}>{children}</View>
+      <WebSiteFooter compact />
+    </View>
+  );
+};
 
 const styles = StyleSheet.create({
-  layout: { flex: 1, backgroundColor: '#F4F7F6' },
+  layout: { flex: 1 },
   layoutContent: { flex: 1, minHeight: 0 },
   nav: {
     minHeight: 68,
@@ -196,6 +205,7 @@ const styles = StyleSheet.create({
   greeting: { maxWidth: 360, fontSize: 15, fontWeight: '600' },
   greetingCompact: { maxWidth: 165, fontSize: 13 },
   footer: { backgroundColor: '#173B40', paddingVertical: 32, paddingHorizontal: 24 },
+  footerCompact: { paddingVertical: 12 },
   footerContent: { width: '100%', maxWidth: 1000, alignSelf: 'center' },
   footerMain: {
     flexDirection: 'row',
@@ -213,5 +223,6 @@ const styles = StyleSheet.create({
     backgroundColor: '#496367',
     marginVertical: 20,
   },
+  footerDividerCompact: { marginVertical: 8 },
   footerCopyright: { color: '#C4D5D4', fontSize: 11 },
 });

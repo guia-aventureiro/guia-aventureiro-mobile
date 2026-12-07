@@ -7,6 +7,19 @@ const GOOGLE_PLACES_API_KEY = env.googleMapsKey;
 const AUTOCOMPLETE_URL = 'https://maps.googleapis.com/maps/api/place/autocomplete/json';
 const PLACE_DETAILS_URL = 'https://maps.googleapis.com/maps/api/place/details/json';
 const PHOTOS_URL = 'https://maps.googleapis.com/maps/api/place/photo';
+const GEOCODING_URL = 'https://photon.komoot.io/api/';
+
+const normalizePlaceName = (value: string) =>
+  value
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .toLowerCase()
+    .trim()
+    .replace(/\s+/g, ' ');
+
+const PLACE_QUERY_ALIASES: Record<string, string[]> = {
+  turim: ['turin', 'torino'],
+};
 
 export interface PlaceSuggestion {
   placeId: string;
@@ -25,27 +38,9 @@ export interface PlaceDetails {
   photoUrl?: string;
 }
 
-// Lista compartilhada entre sugestões e detalhes mockados.
-// IDs estáveis (mock_<cidade>) garantem que o detalhe resolva a cidade certa.
-const MOCK_PLACES = [
-  { city: 'Paris', country: 'França', latitude: 48.8566, longitude: 2.3522 },
-  { city: 'Londres', country: 'Reino Unido', latitude: 51.5074, longitude: -0.1278 },
-  { city: 'Roma', country: 'Itália', latitude: 41.9028, longitude: 12.4964 },
-  { city: 'Barcelona', country: 'Espanha', latitude: 41.3874, longitude: 2.1686 },
-  { city: 'Amsterdã', country: 'Holanda', latitude: 52.3676, longitude: 4.9041 },
-  { city: 'Tóquio', country: 'Japão', latitude: 35.6762, longitude: 139.6503 },
-  { city: 'Nova York', country: 'Estados Unidos', latitude: 40.7128, longitude: -74.006 },
-  { city: 'Rio de Janeiro', country: 'Brasil', latitude: -22.9068, longitude: -43.1729 },
-  { city: 'São Paulo', country: 'Brasil', latitude: -23.5505, longitude: -46.6333 },
-  { city: 'Buenos Aires', country: 'Argentina', latitude: -34.6037, longitude: -58.3816 },
-  { city: 'Lisboa', country: 'Portugal', latitude: 38.7223, longitude: -9.1393 },
-  { city: 'Dubai', country: 'Emirados Árabes', latitude: 25.2048, longitude: 55.2708 },
-  { city: 'Bangkok', country: 'Tailândia', latitude: 13.7563, longitude: 100.5018 },
-  { city: 'Cancún', country: 'México', latitude: 21.1619, longitude: -86.8515 },
-  { city: 'Praga', country: 'República Tcheca', latitude: 50.0755, longitude: 14.4378 },
-];
-
 class PlacesService {
+  private webPlaceDetails = new Map<string, PlaceDetails>();
+
   /**
    * Busca sugestões de lugares baseado no texto digitado
    */
@@ -54,18 +49,97 @@ class PlacesService {
       return [];
     }
 
-    if (!GOOGLE_PLACES_API_KEY) {
-      console.warn('Google Places API key não configurada');
-      // Retornar sugestões mockadas para desenvolvimento
-      return this.getMockSuggestions(input);
+    if (Platform.OS === 'web') {
+      const normalizedQuery = normalizePlaceName(input);
+      const aliases = PLACE_QUERY_ALIASES[normalizedQuery] || [];
+      const params = new URLSearchParams({ q: input.trim(), limit: '10', layer: 'city' });
+      const { data } = await axios.get(GEOCODING_URL, {
+        params,
+        timeout: 10000,
+      });
+      const results: Array<{
+        properties: {
+          osm_type: string;
+          osm_id: number;
+          osm_key?: string;
+          osm_value?: string;
+          name?: string;
+          country?: string;
+          countrycode?: string;
+          state?: string;
+        };
+        geometry: { coordinates: [number, number] };
+      }> = data.features || [];
+
+      const namedResults = results.filter(
+        ({ properties }) => properties.name && properties.country
+      );
+      const hasExactMatch = namedResults.some(
+        ({ properties }) => normalizePlaceName(properties.name as string) === normalizedQuery
+      );
+      const hasAliasMatch = namedResults.some(({ properties }) =>
+        aliases.includes(normalizePlaceName(properties.name as string))
+      );
+
+      return namedResults
+        .filter(({ properties }) => {
+          const normalizedName = normalizePlaceName(properties.name as string);
+          const matchesQuery = normalizedName.includes(normalizedQuery);
+          const matchesAlias = aliases.some(
+            (alias) => normalizedName === alias || normalizedName.startsWith(`${alias} `)
+          );
+
+          if (hasExactMatch) {
+            return (
+              normalizedName === normalizedQuery || normalizedName.startsWith(`${normalizedQuery} `)
+            );
+          }
+          if (hasAliasMatch) {
+            return matchesAlias;
+          }
+          return matchesQuery || matchesAlias;
+        })
+        .sort((left, right) => {
+          const rank = (name: string) => {
+            const normalizedName = normalizePlaceName(name);
+            if (normalizedName === normalizedQuery) return 0;
+            if (aliases.includes(normalizedName)) return 1;
+            if (normalizedName.startsWith(normalizedQuery)) return 2;
+            if (aliases.some((alias) => normalizedName.startsWith(`${alias} `))) return 3;
+            return 4;
+          };
+          return rank(left.properties.name as string) - rank(right.properties.name as string);
+        })
+        .map(({ properties, geometry }) => {
+          const placeId = `geocoding_${properties.osm_type}_${properties.osm_id}`;
+          const name = properties.name as string;
+          let country = properties.country as string;
+          try {
+            const DisplayNames = (Intl as any).DisplayNames;
+            if (DisplayNames && properties.countrycode) {
+              country =
+                new DisplayNames(['pt-BR'], { type: 'region' }).of(
+                  properties.countrycode.toUpperCase()
+                ) || country;
+            }
+          } catch {}
+          const secondaryText = [properties.state, country].filter(Boolean).join(', ');
+          const description = `${name}, ${secondaryText}`;
+          this.webPlaceDetails.set(placeId, {
+            name,
+            city: name,
+            country,
+            formattedAddress: description,
+            latitude: geometry.coordinates[1],
+            longitude: geometry.coordinates[0],
+          });
+          return { placeId, description, mainText: name, secondaryText };
+        });
     }
 
-    // Web: o Places Web Service não aceita chamadas de navegador (CORS).
-    // No MVP web, respondemos com as sugestões locais diretamente, sem
-    // disparar uma requisição que sempre falha. Caminho de produção:
-    // proxy via backend ou Maps JS SDK com key restrita a HTTP referrer.
-    if (Platform.OS === 'web') {
-      return this.getMockSuggestions(input);
+    if (!GOOGLE_PLACES_API_KEY) {
+      console.warn('Google Places API key não configurada');
+      return [];
     }
 
     try {
@@ -80,7 +154,7 @@ class PlacesService {
 
       if (response.data.status !== 'OK') {
         console.warn('Google Places API error:', response.data.status);
-        return this.getMockSuggestions(input);
+        return [];
       }
 
       return response.data.predictions.map((prediction: any) => ({
@@ -91,7 +165,7 @@ class PlacesService {
       }));
     } catch (error) {
       console.error('Erro ao buscar lugares:', error);
-      return this.getMockSuggestions(input);
+      return [];
     }
   }
 
@@ -99,13 +173,11 @@ class PlacesService {
    * Obtém detalhes de um lugar específico
    */
   async getPlaceDetails(placeId: string): Promise<PlaceDetails | null> {
-    // Sugestões mockadas nunca vão para a API real
-    if (placeId.startsWith('mock_')) {
-      return this.getMockPlaceDetails(placeId);
+    if (placeId.startsWith('geocoding_')) {
+      return this.webPlaceDetails.get(placeId) || null;
     }
-
     if (!GOOGLE_PLACES_API_KEY) {
-      return this.getMockPlaceDetails(placeId);
+      return null;
     }
 
     try {
@@ -155,52 +227,6 @@ class PlacesService {
       console.error('Erro ao obter detalhes do lugar:', error);
       return null;
     }
-  }
-
-  /**
-   * Sugestões mockadas para desenvolvimento (sem API key)
-   */
-  private getMockSuggestions(input: string): PlaceSuggestion[] {
-    const filtered = MOCK_PLACES.filter(
-      (place) =>
-        place.city.toLowerCase().includes(input.toLowerCase()) ||
-        place.country.toLowerCase().includes(input.toLowerCase())
-    );
-
-    return filtered.map((place) => ({
-      placeId: `mock_${place.city}`,
-      description: `${place.city}, ${place.country}`,
-      mainText: place.city,
-      secondaryText: place.country,
-    }));
-  }
-
-  /**
-   * Detalhes mockados para desenvolvimento
-   */
-  private getMockPlaceDetails(placeId: string): PlaceDetails {
-    const cityName = placeId.replace(/^mock_/, '');
-    const match = MOCK_PLACES.find((place) => place.city === cityName);
-
-    if (!match) {
-      return {
-        name: 'Destino Desconhecido',
-        city: 'Cidade',
-        country: 'País',
-        formattedAddress: 'Endereço desconhecido',
-        latitude: 0,
-        longitude: 0,
-      };
-    }
-
-    return {
-      name: match.city,
-      city: match.city,
-      country: match.country,
-      formattedAddress: `${match.city}, ${match.country}`,
-      latitude: match.latitude,
-      longitude: match.longitude,
-    };
   }
 }
 

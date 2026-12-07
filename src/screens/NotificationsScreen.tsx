@@ -10,6 +10,7 @@ import {
   ActivityIndicator,
   Modal,
   ScrollView,
+  Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
@@ -237,7 +238,13 @@ export const NotificationsScreen = ({ navigation }: any) => {
     >
       {/* Header */}
       <View
-        style={[styles.header, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
+        style={[
+          styles.header,
+          {
+            backgroundColor: Platform.OS === 'web' ? colors.background : colors.card,
+            borderBottomColor: colors.border,
+          },
+        ]}
       >
         <Text style={[styles.headerTitle, { color: colors.text }]}>🔔 Alertas</Text>
         {unreadCount > 0 && (
@@ -253,7 +260,10 @@ export const NotificationsScreen = ({ navigation }: any) => {
       <View
         style={[
           styles.filterContainer,
-          { backgroundColor: colors.card, borderBottomColor: colors.border },
+          {
+            backgroundColor: Platform.OS === 'web' ? colors.background : colors.card,
+            borderBottomColor: colors.border,
+          },
         ]}
       >
         <TouchableOpacity
@@ -290,11 +300,35 @@ export const NotificationsScreen = ({ navigation }: any) => {
         keyExtractor={(item) => item._id}
         renderItem={renderNotification}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        contentContainerStyle={styles.listContent}
+        contentContainerStyle={[
+          styles.listContent,
+          Platform.OS === 'web' && notifications.length === 0 && styles.webEmptyList,
+        ]}
         ListEmptyComponent={
-          <View style={styles.emptyContainer}>
+          <View
+            style={[
+              styles.emptyContainer,
+              Platform.OS === 'web' && styles.webEmptyContainer,
+              Platform.OS === 'web' && { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <Ionicons name="notifications-off-outline" size={64} color={colors.textLight} />
-            <Text style={[styles.emptyText, { color: colors.textSecondary }]}>Nenhum alerta</Text>
+            <Text
+              style={[
+                styles.emptyText,
+                Platform.OS === 'web' && styles.webEmptyTitle,
+                { color: Platform.OS === 'web' ? colors.text : colors.textSecondary },
+              ]}
+            >
+              {Platform.OS === 'web' && filter === 'unread'
+                ? 'Nenhum alerta não lido'
+                : 'Nenhum alerta'}
+            </Text>
+            {Platform.OS === 'web' && (
+              <Text style={[styles.webEmptyDescription, { color: colors.textSecondary }]}>
+                Seus alertas aparecerão aqui quando houver novidades.
+              </Text>
+            )}
           </View>
         }
       />
@@ -469,9 +503,25 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 64,
   },
+  webEmptyList: { flexGrow: 1, paddingHorizontal: 24, paddingVertical: 24 },
+  webEmptyContainer: {
+    flex: 1,
+    minHeight: 280,
+    paddingHorizontal: 24,
+    borderWidth: 1,
+    borderRadius: 8,
+  },
   emptyText: {
     fontSize: 16,
     marginTop: 16,
+  },
+  webEmptyTitle: { fontSize: 19, fontWeight: '700' },
+  webEmptyDescription: {
+    fontSize: 15,
+    lineHeight: 23,
+    textAlign: 'center',
+    marginTop: 8,
+    maxWidth: 480,
   },
   // Estilos do Modal
   modalOverlay: {

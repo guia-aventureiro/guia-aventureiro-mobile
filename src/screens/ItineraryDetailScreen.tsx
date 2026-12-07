@@ -8,6 +8,8 @@ import {
   ActivityIndicator,
   TouchableOpacity,
   InteractionManager,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { showAlert } from '../components/CustomAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -856,6 +858,8 @@ const getMockItinerary = (id: string): Itinerary | null => {
 // ================================================
 
 export const ItineraryDetailScreen = ({ route, navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const { id, refresh, mockData: routeMockData } = route.params;
   const colors = useColors();
   const { user } = useAuth();
@@ -1339,10 +1343,17 @@ export const ItineraryDetailScreen = ({ route, navigation }: any) => {
       style={[styles.container, { backgroundColor: colors.background }]}
       edges={['top', 'left', 'right']}
     >
-      <ScrollView style={styles.content}>
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={isDesktopWeb ? styles.contentContainerWeb : undefined}
+      >
         {/* Hero com botões integrados */}
         <View
-          style={[styles.hero, { backgroundColor: colors.card, borderBottomColor: colors.border }]}
+          style={[
+            styles.hero,
+            isDesktopWeb && styles.heroWeb,
+            { backgroundColor: colors.card, borderBottomColor: colors.border },
+          ]}
         >
           {isOwner ? (
             <>
@@ -1534,89 +1545,97 @@ export const ItineraryDetailScreen = ({ route, navigation }: any) => {
         {/* Dias */}
         <View style={styles.section}>
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Roteiro dia a dia</Text>
-          {displayDays &&
-            Array.isArray(displayDays) &&
-            displayDays.map((day, index) => (
-              <View
-                key={day._id || `day-${index}`}
-                style={[styles.dayCard, { backgroundColor: colors.card }]}
-              >
-                <View style={styles.dayHeader}>
-                  <Text style={[styles.dayNumber, { color: colors.primary }]}>
-                    Dia {day.dayNumber}
-                  </Text>
-                  <Text style={[styles.dayDate, { color: colors.textSecondary }]}>
-                    {formatDayDateLabel(day.date)}
-                  </Text>
-                </View>
-                <Text style={[styles.dayTitle, { color: colors.text }]}>{day.title}</Text>
-
-                {day.activities &&
-                  Array.isArray(day.activities) &&
-                  day.activities.map((activity, actIndex) => (
-                    <View
-                      key={activity._id || `act-${index}-${actIndex}`}
-                      style={[styles.activityCard, { backgroundColor: colors.background }]}
-                    >
-                      <View style={styles.activityHeader}>
-                        <Text style={[styles.activityTime, { color: colors.primary }]}>
-                          {activity.time}
-                        </Text>
-                        <Text style={styles.activityCategory}>
-                          {activity.category === 'transporte'
-                            ? '🚗'
-                            : activity.category === 'alimentacao'
-                              ? '🍽️'
-                              : activity.category === 'atracao'
-                                ? '🎭'
-                                : activity.category === 'hospedagem'
-                                  ? '🏨'
-                                  : activity.category === 'compras'
-                                    ? '🛍️'
-                                    : '📍'}
-                        </Text>
-                      </View>
-                      <Text style={[styles.activityTitle, { color: colors.text }]}>
-                        {activity.title}
-                      </Text>
-                      {activity.description && (
-                        <Text style={[styles.activityDescription, { color: colors.textSecondary }]}>
-                          {activity.description}
-                        </Text>
-                      )}
-                      {activity.location && (
-                        <Text style={[styles.activityLocation, { color: colors.textSecondary }]}>
-                          📍 {activity.location.name}
-                        </Text>
-                      )}
-                      <View style={styles.activityFooter}>
-                        <Text style={[styles.activityCost, { color: colors.primary }]}>
-                          {formatBRL(activity.estimatedCost)}
-                        </Text>
-
-                        <RatingModal
-                          visible={ratingModalVisible}
-                          onClose={() => setRatingModalVisible(false)}
-                          onSubmit={handleSubmitRating}
-                          existingRating={itinerary?.rating}
-                          itineraryId={id}
-                        />
-                        <Text style={[styles.activityDuration, { color: colors.textSecondary }]}>
-                          {activity.duration}min
-                        </Text>
-                      </View>
-                    </View>
-                  ))}
-
-                {(!Array.isArray(day.activities) || day.activities.length === 0) && (
-                  <View style={[styles.activityCard, { backgroundColor: colors.background }]}>
-                    <Text style={[styles.activityTitle, { color: colors.textSecondary }]}>
-                      Nenhuma atividade neste dia.
+          <View style={[styles.dayGrid, isDesktopWeb && styles.dayGridWeb]}>
+            {displayDays &&
+              Array.isArray(displayDays) &&
+              displayDays.map((day, index) => (
+                <View
+                  key={day._id || `day-${index}`}
+                  style={[
+                    styles.dayCard,
+                    isDesktopWeb && styles.dayCardWeb,
+                    { backgroundColor: colors.card },
+                  ]}
+                >
+                  <View style={styles.dayHeader}>
+                    <Text style={[styles.dayNumber, { color: colors.primary }]}>
+                      Dia {day.dayNumber}
+                    </Text>
+                    <Text style={[styles.dayDate, { color: colors.textSecondary }]}>
+                      {formatDayDateLabel(day.date)}
                     </Text>
                   </View>
-                )}
-              </View>
-            ))}
+                  <Text style={[styles.dayTitle, { color: colors.text }]}>{day.title}</Text>
+
+                  {day.activities &&
+                    Array.isArray(day.activities) &&
+                    day.activities.map((activity, actIndex) => (
+                      <View
+                        key={activity._id || `act-${index}-${actIndex}`}
+                        style={[styles.activityCard, { backgroundColor: colors.background }]}
+                      >
+                        <View style={styles.activityHeader}>
+                          <Text style={[styles.activityTime, { color: colors.primary }]}>
+                            {activity.time}
+                          </Text>
+                          <Text style={styles.activityCategory}>
+                            {activity.category === 'transporte'
+                              ? '🚗'
+                              : activity.category === 'alimentacao'
+                                ? '🍽️'
+                                : activity.category === 'atracao'
+                                  ? '🎭'
+                                  : activity.category === 'hospedagem'
+                                    ? '🏨'
+                                    : activity.category === 'compras'
+                                      ? '🛍️'
+                                      : '📍'}
+                          </Text>
+                        </View>
+                        <Text style={[styles.activityTitle, { color: colors.text }]}>
+                          {activity.title}
+                        </Text>
+                        {activity.description && (
+                          <Text
+                            style={[styles.activityDescription, { color: colors.textSecondary }]}
+                          >
+                            {activity.description}
+                          </Text>
+                        )}
+                        {activity.location && (
+                          <Text style={[styles.activityLocation, { color: colors.textSecondary }]}>
+                            📍 {activity.location.name}
+                          </Text>
+                        )}
+                        <View style={styles.activityFooter}>
+                          <Text style={[styles.activityCost, { color: colors.primary }]}>
+                            {formatBRL(activity.estimatedCost)}
+                          </Text>
+
+                          <RatingModal
+                            visible={ratingModalVisible}
+                            onClose={() => setRatingModalVisible(false)}
+                            onSubmit={handleSubmitRating}
+                            existingRating={itinerary?.rating}
+                            itineraryId={id}
+                          />
+                          <Text style={[styles.activityDuration, { color: colors.textSecondary }]}>
+                            {activity.duration}min
+                          </Text>
+                        </View>
+                      </View>
+                    ))}
+
+                  {(!Array.isArray(day.activities) || day.activities.length === 0) && (
+                    <View style={[styles.activityCard, { backgroundColor: colors.background }]}>
+                      <Text style={[styles.activityTitle, { color: colors.textSecondary }]}>
+                        Nenhuma atividade neste dia.
+                      </Text>
+                    </View>
+                  )}
+                </View>
+              ))}
+          </View>
         </View>
 
         {/* Colaboradores */}
@@ -1753,9 +1772,21 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
   },
+  contentContainerWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingBottom: 40,
+  },
   hero: {
     padding: 24,
     borderBottomWidth: 1,
+  },
+  heroWeb: {
+    marginTop: 24,
+    borderRadius: 8,
+    borderBottomWidth: 0,
   },
   heroHeader: {
     flexDirection: 'row',
@@ -1888,6 +1919,19 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     padding: 16,
     marginBottom: 16,
+  },
+  dayGrid: {
+    gap: 16,
+  },
+  dayGridWeb: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'stretch',
+  },
+  dayCardWeb: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 360,
   },
   dayHeader: {
     flexDirection: 'row',

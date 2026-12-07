@@ -7,6 +7,8 @@ import {
   StyleSheet,
   TouchableOpacity,
   ActivityIndicator,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useQuery, useMutation } from '@tanstack/react-query';
@@ -18,6 +20,8 @@ import { Toast } from '../components/Toast';
 import { showAlert } from '../components/CustomAlert';
 
 export const SharedItineraryScreen = ({ route, navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const { shareId } = route.params;
   const colors = useColors();
   const { toast, hideToast, success, error: showError } = useToast();
@@ -131,7 +135,13 @@ export const SharedItineraryScreen = ({ route, navigation }: any) => {
   return (
     <SafeAreaView style={[styles.container, { backgroundColor: colors.background }]}>
       {/* Header */}
-      <View style={[styles.header, { borderBottomColor: colors.border }]}>
+      <View
+        style={[
+          styles.header,
+          isDesktopWeb && styles.headerWeb,
+          { borderBottomColor: colors.border },
+        ]}
+      >
         <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
           <Text style={[styles.backButtonText, { color: colors.primary }]}>← Voltar</Text>
         </TouchableOpacity>
@@ -141,7 +151,11 @@ export const SharedItineraryScreen = ({ route, navigation }: any) => {
         <View style={{ width: 60 }} />
       </View>
 
-      <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+      <ScrollView
+        style={styles.content}
+        contentContainerStyle={isDesktopWeb ? styles.contentWeb : undefined}
+        showsVerticalScrollIndicator={false}
+      >
         {/* Badge de roteiro compartilhado */}
         <View style={[styles.sharedBadge, { backgroundColor: colors.primary + '15' }]}>
           <Text style={[styles.sharedBadgeText, { color: colors.primary }]}>
@@ -149,87 +163,109 @@ export const SharedItineraryScreen = ({ route, navigation }: any) => {
           </Text>
         </View>
 
-        {/* Info do criador */}
-        <View
-          style={[styles.creatorCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <Text style={[styles.creatorLabel, { color: colors.textSecondary }]}>Criado por</Text>
-          <Text style={[styles.creatorName, { color: colors.text }]}>
-            {itinerary.owner?.name || 'Usuário'}
-          </Text>
-        </View>
+        <View style={[styles.summaryGrid, isDesktopWeb && styles.summaryGridWeb]}>
+          {/* Info do criador */}
+          <View
+            style={[
+              styles.creatorCard,
+              isDesktopWeb && styles.summaryCardWeb,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
+            <Text style={[styles.creatorLabel, { color: colors.textSecondary }]}>Criado por</Text>
+            <Text style={[styles.creatorName, { color: colors.text }]}>
+              {itinerary.owner?.name || 'Usuário'}
+            </Text>
+          </View>
 
-        {/* Informações do roteiro */}
-        <View
-          style={[styles.infoCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-        >
-          <View style={styles.infoRow}>
-            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>📍 Destino</Text>
-            <Text style={[styles.infoValue, { color: colors.text }]}>
-              {typeof itinerary.destination === 'string'
-                ? itinerary.destination
-                : `${itinerary.destination?.city || ''}, ${itinerary.destination?.country || ''}`}
-            </Text>
-          </View>
-          <View style={styles.infoRow}>
-            <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>📅 Duração</Text>
-            <Text style={[styles.infoValue, { color: colors.text }]}>
-              {itinerary.duration} dias
-            </Text>
-          </View>
-          {itinerary.budget?.estimatedTotal && itinerary.budget.estimatedTotal > 0 && (
+          {/* Informações do roteiro */}
+          <View
+            style={[
+              styles.infoCard,
+              isDesktopWeb && styles.summaryCardWeb,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ]}
+          >
             <View style={styles.infoRow}>
-              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>💰 Orçamento</Text>
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>📍 Destino</Text>
               <Text style={[styles.infoValue, { color: colors.text }]}>
-                R$ {itinerary.budget.estimatedTotal.toFixed(2)}
+                {typeof itinerary.destination === 'string'
+                  ? itinerary.destination
+                  : `${itinerary.destination?.city || ''}, ${itinerary.destination?.country || ''}`}
               </Text>
             </View>
-          )}
+            <View style={styles.infoRow}>
+              <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>📅 Duração</Text>
+              <Text style={[styles.infoValue, { color: colors.text }]}>
+                {itinerary.duration} dias
+              </Text>
+            </View>
+            {itinerary.budget?.estimatedTotal && itinerary.budget.estimatedTotal > 0 && (
+              <View style={styles.infoRow}>
+                <Text style={[styles.infoLabel, { color: colors.textSecondary }]}>
+                  💰 Orçamento
+                </Text>
+                <Text style={[styles.infoValue, { color: colors.text }]}>
+                  R$ {itinerary.budget.estimatedTotal.toFixed(2)}
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
 
         {/* Dias do roteiro */}
-        {itinerary.days?.map((day: any, dayIndex: number) => {
-          // Payload público pode vir com day.day ou day.dayNumber conforme a origem
-          const dayNumber = day.day ?? day.dayNumber ?? dayIndex + 1;
-          return (
-            <View
-              key={`day-${dayNumber}`}
-              style={[styles.dayCard, { backgroundColor: colors.card, borderColor: colors.border }]}
-            >
-              <Text style={[styles.dayTitle, { color: colors.primary }]}>
-                Dia {dayNumber} - {day.title}
-              </Text>
-              {day.description && (
-                <Text style={[styles.dayDescription, { color: colors.textSecondary }]}>
-                  {day.description}
+        <View style={[styles.dayGrid, isDesktopWeb && styles.dayGridWeb]}>
+          {itinerary.days?.map((day: any, dayIndex: number) => {
+            // Payload público pode vir com day.day ou day.dayNumber conforme a origem
+            const dayNumber = day.day ?? day.dayNumber ?? dayIndex + 1;
+            return (
+              <View
+                key={`day-${dayNumber}`}
+                style={[
+                  styles.dayCard,
+                  isDesktopWeb && styles.dayCardWeb,
+                  { backgroundColor: colors.card, borderColor: colors.border },
+                ]}
+              >
+                <Text style={[styles.dayTitle, { color: colors.primary }]}>
+                  Dia {dayNumber} - {day.title}
                 </Text>
-              )}
-              {day.activities?.map((activity: any, actIndex: number) => (
-                <View
-                  key={`activity-${dayNumber}-${actIndex}`}
-                  style={[styles.activity, { borderTopColor: colors.border }]}
-                >
-                  <Text style={[styles.activityTime, { color: colors.primary }]}>
-                    {activity.time}
+                {day.description && (
+                  <Text style={[styles.dayDescription, { color: colors.textSecondary }]}>
+                    {day.description}
                   </Text>
-                  <Text style={[styles.activityTitle, { color: colors.text }]}>
-                    {activity.title}
-                  </Text>
-                  {activity.description && (
-                    <Text style={[styles.activityDescription, { color: colors.textSecondary }]}>
-                      {activity.description}
+                )}
+                {day.activities?.map((activity: any, actIndex: number) => (
+                  <View
+                    key={`activity-${dayNumber}-${actIndex}`}
+                    style={[styles.activity, { borderTopColor: colors.border }]}
+                  >
+                    <Text style={[styles.activityTime, { color: colors.primary }]}>
+                      {activity.time}
                     </Text>
-                  )}
-                </View>
-              ))}
-            </View>
-          );
-        })}
+                    <Text style={[styles.activityTitle, { color: colors.text }]}>
+                      {activity.title}
+                    </Text>
+                    {activity.description && (
+                      <Text style={[styles.activityDescription, { color: colors.textSecondary }]}>
+                        {activity.description}
+                      </Text>
+                    )}
+                  </View>
+                ))}
+              </View>
+            );
+          })}
+        </View>
 
         {/* Botão de copiar */}
-        <View style={styles.actionContainer}>
+        <View style={[styles.actionContainer, isDesktopWeb && styles.actionContainerWeb]}>
           <TouchableOpacity
-            style={[styles.copyButton, { backgroundColor: colors.primary }]}
+            style={[
+              styles.copyButton,
+              isDesktopWeb && styles.copyButtonWeb,
+              { backgroundColor: colors.primary },
+            ]}
             onPress={handleCopyToAccount}
             disabled={copyMutation.isPending}
           >
@@ -296,6 +332,13 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     borderBottomWidth: 1,
   },
+  headerWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 18,
+  },
   backButton: {
     padding: 8,
   },
@@ -313,6 +356,24 @@ const styles = StyleSheet.create({
   content: {
     flex: 1,
     padding: 16,
+  },
+  contentWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingBottom: 40,
+  },
+  summaryGrid: {
+    gap: 16,
+  },
+  summaryGridWeb: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
+  summaryCardWeb: {
+    flex: 1,
+    minWidth: 0,
   },
   sharedBadge: {
     paddingVertical: 12,
@@ -364,6 +425,20 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     marginBottom: 16,
   },
+  dayGrid: {
+    gap: 16,
+  },
+  dayGridWeb: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'stretch',
+  },
+  dayCardWeb: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 320,
+    marginBottom: 0,
+  },
   dayTitle: {
     fontSize: 18,
     fontWeight: 'bold',
@@ -395,10 +470,17 @@ const styles = StyleSheet.create({
     marginTop: 8,
     marginBottom: 32,
   },
+  actionContainerWeb: {
+    alignItems: 'flex-end',
+  },
   copyButton: {
     padding: 20,
     borderRadius: 12,
     alignItems: 'center',
+  },
+  copyButtonWeb: {
+    width: 360,
+    maxWidth: '100%',
   },
   copyButtonText: {
     color: '#fff',

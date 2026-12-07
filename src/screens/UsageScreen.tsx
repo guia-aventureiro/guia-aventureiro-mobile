@@ -8,6 +8,8 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   RefreshControl,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useFocusEffect } from '@react-navigation/native';
@@ -25,6 +27,8 @@ import { Button } from '../components/Button';
 import { showAlert } from '../components/CustomAlert';
 
 export const UsageScreen = ({ navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const colors = useColors();
   const {
     data: subscriptionData,
@@ -165,7 +169,7 @@ export const UsageScreen = ({ navigation }: any) => {
       edges={['top']}
     >
       {/* Header */}
-      <View style={styles.header}>
+      <View style={[styles.header, isDesktopWeb && styles.headerWeb]}>
         <TouchableOpacity onPress={() => navigation.goBack()} style={styles.backButton}>
           <Ionicons name="arrow-back" size={24} color={colors.text} />
         </TouchableOpacity>
@@ -175,7 +179,7 @@ export const UsageScreen = ({ navigation }: any) => {
 
       <ScrollView
         showsVerticalScrollIndicator={false}
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, isDesktopWeb && styles.scrollContentWeb]}
         refreshControl={
           <RefreshControl
             refreshing={refreshing}
@@ -184,147 +188,167 @@ export const UsageScreen = ({ navigation }: any) => {
           />
         }
       >
-        {/* Current Plan Section */}
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
-          <Text style={[styles.sectionTitle, { color: colors.text }]}>Plano Atual</Text>
+        <View style={[styles.detailsGrid, isDesktopWeb && styles.detailsGridWeb]}>
+          {/* Current Plan Section */}
+          <View
+            style={[
+              styles.section,
+              isDesktopWeb && styles.sectionWeb,
+              { backgroundColor: colors.card },
+            ]}
+          >
+            <Text style={[styles.sectionTitle, { color: colors.text }]}>Plano Atual</Text>
 
-          <View style={styles.planHeader}>
-            <PlanBadge plan={subscription?.plan || 'free'} size="large" />
-            {isTrial && (
-              <View style={[styles.trialBadge, { backgroundColor: colors.info }]}>
-                <Ionicons name="time" size={14} color={colors.white} />
-                <Text style={[styles.trialText, { color: colors.white }]}>Trial</Text>
-              </View>
-            )}
-            {isCancelled && (
-              <View style={[styles.cancelledBadge, { backgroundColor: colors.warning }]}>
-                <Ionicons name="alert-circle" size={14} color={colors.white} />
-                <Text style={[styles.cancelledText, { color: colors.white }]}>Cancelado</Text>
-              </View>
-            )}
-          </View>
+            <View style={styles.planHeader}>
+              <PlanBadge plan={subscription?.plan || 'free'} size="large" />
+              {isTrial && (
+                <View style={[styles.trialBadge, { backgroundColor: colors.info }]}>
+                  <Ionicons name="time" size={14} color={colors.white} />
+                  <Text style={[styles.trialText, { color: colors.white }]}>Trial</Text>
+                </View>
+              )}
+              {isCancelled && (
+                <View style={[styles.cancelledBadge, { backgroundColor: colors.warning }]}>
+                  <Ionicons name="alert-circle" size={14} color={colors.white} />
+                  <Text style={[styles.cancelledText, { color: colors.white }]}>Cancelado</Text>
+                </View>
+              )}
+            </View>
 
-          <Text style={[styles.planDescription, { color: colors.textSecondary }]}>
-            {planDetails?.description}
-          </Text>
+            <Text style={[styles.planDescription, { color: colors.textSecondary }]}>
+              {planDetails?.description}
+            </Text>
 
-          {/* Billing Info */}
-          {subscription?.plan !== 'free' && (
-            <View style={styles.billingInfo}>
-              <View style={styles.billingRow}>
-                <Text style={[styles.billingLabel, { color: colors.textSecondary }]}>
-                  Ciclo de cobrança:
-                </Text>
-                <Text style={[styles.billingValue, { color: colors.text }]}>
-                  {subscription?.billingCycle === 'monthly' ? 'Mensal' : 'Anual'}
-                </Text>
-              </View>
-
-              {subscription?.nextBillingDate && !isCancelled && (
+            {/* Billing Info */}
+            {subscription?.plan !== 'free' && (
+              <View style={styles.billingInfo}>
                 <View style={styles.billingRow}>
                   <Text style={[styles.billingLabel, { color: colors.textSecondary }]}>
-                    Próxima cobrança:
+                    Ciclo de cobrança:
                   </Text>
                   <Text style={[styles.billingValue, { color: colors.text }]}>
-                    {formatDate(subscription.nextBillingDate)}
+                    {subscription?.billingCycle === 'monthly' ? 'Mensal' : 'Anual'}
                   </Text>
                 </View>
-              )}
 
-              {isCancelled && subscription?.endDate && (
-                <View style={styles.billingRow}>
-                  <Text style={[styles.billingLabel, { color: colors.textSecondary }]}>
-                    Acesso até:
-                  </Text>
-                  <Text style={[styles.billingValue, { color: colors.warning }]}>
-                    {formatDate(subscription.endDate)}
-                  </Text>
-                </View>
-              )}
-            </View>
-          )}
+                {subscription?.nextBillingDate && !isCancelled && (
+                  <View style={styles.billingRow}>
+                    <Text style={[styles.billingLabel, { color: colors.textSecondary }]}>
+                      Próxima cobrança:
+                    </Text>
+                    <Text style={[styles.billingValue, { color: colors.text }]}>
+                      {formatDate(subscription.nextBillingDate)}
+                    </Text>
+                  </View>
+                )}
 
-          {/* Action Buttons */}
-          {subscription?.plan === 'free' && (
-            <Button title="Fazer Upgrade" onPress={handleUpgrade} variant="primary" />
-          )}
+                {isCancelled && subscription?.endDate && (
+                  <View style={styles.billingRow}>
+                    <Text style={[styles.billingLabel, { color: colors.textSecondary }]}>
+                      Acesso até:
+                    </Text>
+                    <Text style={[styles.billingValue, { color: colors.warning }]}>
+                      {formatDate(subscription.endDate)}
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
 
-          {isCancelled && (
-            <Button
-              title="Reativar Assinatura"
-              onPress={handleReactivate}
-              loading={reactivateMutation.isPending}
-              variant="primary"
-            />
-          )}
+            {/* Action Buttons */}
+            {subscription?.plan === 'free' && (
+              <Button title="Fazer Upgrade" onPress={handleUpgrade} variant="primary" />
+            )}
 
-          {subscription?.plan !== 'free' && !isCancelled && (
-            <TouchableOpacity onPress={handleCancelSubscription} style={styles.cancelButton}>
-              <Text style={[styles.cancelButtonText, { color: colors.error }]}>
-                Cancelar Assinatura
-              </Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        {/* Usage Stats Section */}
-        <View style={[styles.section, { backgroundColor: colors.card }]}>
-          <View style={styles.sectionHeader}>
-            <Text style={[styles.sectionTitle, { color: colors.text }]}>Estatísticas de Uso</Text>
-            <TouchableOpacity onPress={handleRefresh}>
-              <Ionicons name="refresh" size={20} color={colors.primary} />
-            </TouchableOpacity>
-          </View>
-          <View style={styles.usageList}>
-            <UsageBar
-              key={`itineraries-${usage?.itineraries?.current || 0}`}
-              label="Roteiros"
-              current={usage?.itineraries.current || 0}
-              limit={usage?.itineraries.limit || 0}
-              unlimited={usage?.itineraries.unlimited}
-              icon="map"
-              showUpgrade={subscription?.plan === 'free'}
-              onUpgrade={handleUpgrade}
-            />
-
-            <UsageBar
-              key={`ai-${usage?.aiGenerations?.current || 0}`}
-              label="Criações Mensais"
-              current={usage?.aiGenerations.current || 0}
-              limit={usage?.aiGenerations.limit || 0}
-              unlimited={usage?.aiGenerations.unlimited}
-              icon="sparkles"
-              showUpgrade={subscription?.plan === 'free'}
-              onUpgrade={handleUpgrade}
-            />
-
-            {subscription?.plan !== 'free' && (
-              <UsageBar
-                key={`photos-${usage?.photos?.current || 0}`}
-                label="Fotos"
-                current={usage?.photos.current || 0}
-                limit={usage?.photos.limit || 0}
-                icon="image"
-                showUpgrade={false}
-                onUpgrade={handleUpgrade}
+            {isCancelled && (
+              <Button
+                title="Reativar Assinatura"
+                onPress={handleReactivate}
+                loading={reactivateMutation.isPending}
+                variant="primary"
               />
+            )}
+
+            {subscription?.plan !== 'free' && !isCancelled && (
+              <TouchableOpacity onPress={handleCancelSubscription} style={styles.cancelButton}>
+                <Text style={[styles.cancelButtonText, { color: colors.error }]}>
+                  Cancelar Assinatura
+                </Text>
+              </TouchableOpacity>
             )}
           </View>
 
-          {/* AI Reset Info */}
-          {usage?.aiGenerations && !usage.aiGenerations.unlimited && (
-            <View style={[styles.resetInfo, { backgroundColor: colors.background }]}>
-              <Ionicons name="information-circle" size={16} color={colors.primary} />
-              <Text style={[styles.resetText, { color: colors.textSecondary }]}>
-                Seu limite de IA reseta em {formatDate(usage.aiGenerations.resetsAt)}
-              </Text>
+          {/* Usage Stats Section */}
+          <View
+            style={[
+              styles.section,
+              isDesktopWeb && styles.sectionWeb,
+              { backgroundColor: colors.card },
+            ]}
+          >
+            <View style={styles.sectionHeader}>
+              <Text style={[styles.sectionTitle, { color: colors.text }]}>Estatísticas de Uso</Text>
+              <TouchableOpacity onPress={handleRefresh}>
+                <Ionicons name="refresh" size={20} color={colors.primary} />
+              </TouchableOpacity>
             </View>
-          )}
+            <View style={styles.usageList}>
+              <UsageBar
+                key={`itineraries-${usage?.itineraries?.current || 0}`}
+                label="Roteiros"
+                current={usage?.itineraries.current || 0}
+                limit={usage?.itineraries.limit || 0}
+                unlimited={usage?.itineraries.unlimited}
+                icon="map"
+                showUpgrade={subscription?.plan === 'free'}
+                onUpgrade={handleUpgrade}
+              />
+
+              <UsageBar
+                key={`ai-${usage?.aiGenerations?.current || 0}`}
+                label="Criações Mensais"
+                current={usage?.aiGenerations.current || 0}
+                limit={usage?.aiGenerations.limit || 0}
+                unlimited={usage?.aiGenerations.unlimited}
+                icon="sparkles"
+                showUpgrade={subscription?.plan === 'free'}
+                onUpgrade={handleUpgrade}
+              />
+
+              {subscription?.plan !== 'free' && (
+                <UsageBar
+                  key={`photos-${usage?.photos?.current || 0}`}
+                  label="Fotos"
+                  current={usage?.photos.current || 0}
+                  limit={usage?.photos.limit || 0}
+                  icon="image"
+                  showUpgrade={false}
+                  onUpgrade={handleUpgrade}
+                />
+              )}
+            </View>
+
+            {/* AI Reset Info */}
+            {usage?.aiGenerations && !usage.aiGenerations.unlimited && (
+              <View style={[styles.resetInfo, { backgroundColor: colors.background }]}>
+                <Ionicons name="information-circle" size={16} color={colors.primary} />
+                <Text style={[styles.resetText, { color: colors.textSecondary }]}>
+                  Seu limite de IA reseta em {formatDate(usage.aiGenerations.resetsAt)}
+                </Text>
+              </View>
+            )}
+          </View>
         </View>
 
         {/* Features Section */}
         {planDetails && (
-          <View style={[styles.section, { backgroundColor: colors.card }]}>
+          <View
+            style={[
+              styles.section,
+              isDesktopWeb && styles.sectionWeb,
+              { backgroundColor: colors.card },
+            ]}
+          >
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Recursos Disponíveis</Text>
 
             <View style={styles.featuresList}>
@@ -381,6 +405,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 16,
   },
+  headerWeb: {
+    width: '100%',
+    maxWidth: 1080,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingVertical: 22,
+  },
   backButton: {
     padding: 8,
   },
@@ -392,10 +423,28 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 20,
   },
+  scrollContentWeb: {
+    width: '100%',
+    maxWidth: 1080,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingBottom: 40,
+  },
+  detailsGrid: {
+    gap: 20,
+  },
+  detailsGridWeb: {
+    flexDirection: 'row',
+    alignItems: 'stretch',
+  },
   section: {
     padding: 20,
     borderRadius: 16,
     gap: 16,
+  },
+  sectionWeb: {
+    flex: 1,
+    minWidth: 0,
   },
   sectionHeader: {
     flexDirection: 'row',

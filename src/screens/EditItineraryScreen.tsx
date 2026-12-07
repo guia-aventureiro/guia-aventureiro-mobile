@@ -9,6 +9,7 @@ import {
   ActivityIndicator,
   KeyboardAvoidingView,
   Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { showAlert } from '../components/CustomAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -34,6 +35,8 @@ import {
 import { ptBR } from 'date-fns/locale';
 
 export const EditItineraryScreen = ({ route, navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const { id } = route.params;
   const { toast, hideToast, success, error: showError } = useToast();
   const colors = useColors();
@@ -327,13 +330,13 @@ export const EditItineraryScreen = ({ route, navigation }: any) => {
         keyboardVerticalOffset={Platform.OS === 'ios' ? 64 : 0}
       >
         <ScrollView
-          contentContainerStyle={styles.content}
+          contentContainerStyle={[styles.content, isDesktopWeb && styles.contentWeb]}
           keyboardShouldPersistTaps="always"
           removeClippedSubviews={false}
           scrollEventThrottle={16}
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.header}>
+          <View style={[styles.header, isDesktopWeb && styles.headerWeb]}>
             <View style={styles.headerTop}>
               <TouchableOpacity style={styles.backButton} onPress={() => navigation.goBack()}>
                 <Text style={[styles.backArrow, { color: colors.text }]}>‹</Text>
@@ -345,7 +348,15 @@ export const EditItineraryScreen = ({ route, navigation }: any) => {
             </Text>
           </View>
           {/* Conteúdo do formulário */}
-          <View style={styles.section}>
+          <View
+            style={[
+              styles.section,
+              isDesktopWeb && [
+                styles.sectionWeb,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ],
+            ]}
+          >
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Destino</Text>
             <Input
               label="Título do roteiro"
@@ -381,7 +392,15 @@ export const EditItineraryScreen = ({ route, navigation }: any) => {
               />
             </View>
           </View>
-          <View style={styles.section}>
+          <View
+            style={[
+              styles.section,
+              isDesktopWeb && [
+                styles.sectionWeb,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ],
+            ]}
+          >
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Datas</Text>
             <DateInput
               label="Data de início"
@@ -423,7 +442,15 @@ export const EditItineraryScreen = ({ route, navigation }: any) => {
                 </View>
               )}
           </View>
-          <View style={styles.section}>
+          <View
+            style={[
+              styles.section,
+              isDesktopWeb && [
+                styles.sectionWeb,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ],
+            ]}
+          >
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Orçamento</Text>
             <View style={styles.optionsRow}>
               {budgetOptions.map((option) => (
@@ -454,7 +481,15 @@ export const EditItineraryScreen = ({ route, navigation }: any) => {
               ))}
             </View>
           </View>
-          <View style={styles.section}>
+          <View
+            style={[
+              styles.section,
+              isDesktopWeb && [
+                styles.sectionWeb,
+                { backgroundColor: colors.card, borderColor: colors.border },
+              ],
+            ]}
+          >
             <Text style={[styles.sectionTitle, { color: colors.text }]}>Status da Viagem</Text>
             <View style={styles.optionsRow}>
               {statusOptions.map((option) => (
@@ -487,7 +522,7 @@ export const EditItineraryScreen = ({ route, navigation }: any) => {
             title="Salvar alterações"
             onPress={handleSave}
             loading={saving}
-            style={styles.saveButton}
+            style={[styles.saveButton, isDesktopWeb && styles.saveButtonWeb]}
           />
           <Toast
             message={toast.message}
@@ -512,6 +547,17 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 40,
   },
+  contentWeb: {
+    width: '100%',
+    maxWidth: 1050,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    gap: 20,
+    paddingHorizontal: 28,
+    paddingTop: 28,
+  },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -519,6 +565,10 @@ const styles = StyleSheet.create({
   },
   header: {
     marginBottom: 32,
+  },
+  headerWeb: {
+    width: '100%',
+    marginBottom: 8,
   },
   headerTop: {
     flexDirection: 'row',
@@ -547,6 +597,15 @@ const styles = StyleSheet.create({
   },
   section: {
     marginBottom: 32,
+  },
+  sectionWeb: {
+    flexGrow: 1,
+    flexBasis: '46%',
+    minWidth: 320,
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 20,
+    marginBottom: 0,
   },
   sectionTitle: {
     fontSize: 18,
@@ -614,5 +673,9 @@ const styles = StyleSheet.create({
   },
   saveButton: {
     marginTop: 16,
+  },
+  saveButtonWeb: {
+    width: 280,
+    alignSelf: 'flex-end',
   },
 });

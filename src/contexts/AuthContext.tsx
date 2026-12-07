@@ -53,14 +53,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAccessToken(accessToken);
       await new Promise(resolve => setTimeout(resolve, 1500));
     } catch (error: any) {
-      // Don't expose server error messages to user
       const status = error.response?.status;
+      const response = error.response?.data;
+      const responseMessage = response?.message || '';
+      const validationMessages = Array.isArray(response?.errors)
+        ? response.errors.map((item: any) => item?.msg).filter(Boolean)
+        : [];
       let userMessage = 'Erro ao criar conta. Tente novamente.';
       
-      if (status === 409) {
+      if (status === 409 || /email já está em uso/i.test(responseMessage)) {
         userMessage = 'Este email já está registrado.';
       } else if (status === 400) {
-        userMessage = 'Dados inválidos. Verifique os campos.';
+        userMessage =
+          validationMessages.slice(0, 2).join('. ') ||
+          (responseMessage && responseMessage !== 'Erro de validação'
+            ? responseMessage
+            : 'Dados inválidos. Verifique os campos.');
       } else if (status === 429) {
         userMessage = 'Muitas tentativas. Aguarde alguns minutos.';
       }

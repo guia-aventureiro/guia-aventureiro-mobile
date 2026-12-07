@@ -48,6 +48,7 @@ export const LoginScreen = ({ navigation }: any) => {
   };
 
   const handleLogin = async () => {
+    if (loading) return;
     if (!validate()) return;
 
     setLoading(true);
@@ -71,6 +72,7 @@ export const LoginScreen = ({ navigation }: any) => {
         keyboardType="email-address"
         autoCapitalize="none"
         autoCorrect={false}
+        onSubmitEditing={Platform.OS === 'web' ? handleLogin : undefined}
         testID="login-email"
       />
       <Input
@@ -81,6 +83,7 @@ export const LoginScreen = ({ navigation }: any) => {
         error={errors.password}
         secureTextEntry
         autoCapitalize="none"
+        onSubmitEditing={Platform.OS === 'web' ? handleLogin : undefined}
         testID="login-password"
       />
       <Button

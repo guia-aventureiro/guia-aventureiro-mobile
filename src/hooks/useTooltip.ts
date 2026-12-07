@@ -1,13 +1,11 @@
 // mobile/src/hooks/useTooltip.ts
 import { useState, useEffect, useCallback } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Platform } from 'react-native';
 
-export type TooltipId = 
-  | 'createItinerary'
-  | 'useAI'
-  | 'budget'
-  | 'explore'
-  | 'achievements';
+export const getWebGuideStorageKey = (userId: string) => `@guia_aventureiro:web-guide:${userId}`;
+
+export type TooltipId = 'createItinerary' | 'useAI' | 'budget' | 'explore' | 'achievements';
 
 const TOOLTIP_STORAGE_KEY = '@guia_aventureiro:tooltips_shown';
 
@@ -56,15 +54,21 @@ export const useTooltip = () => {
     }
   };
 
-  const shouldShowTooltip = useCallback((id: TooltipId): boolean => {
-    return !tooltipsShown[id] && !loading && !recentlyReset;
-  }, [tooltipsShown, loading, recentlyReset]);
+  const shouldShowTooltip = useCallback(
+    (id: TooltipId): boolean => {
+      return Platform.OS !== 'web' && !tooltipsShown[id] && !loading && !recentlyReset;
+    },
+    [tooltipsShown, loading, recentlyReset]
+  );
 
-  const markTooltipAsShown = useCallback(async (id: TooltipId) => {
-    const newState = { ...tooltipsShown, [id]: true };
-    setTooltipsShown(newState);
-    await saveTooltipsState(newState);
-  }, [tooltipsShown]);
+  const markTooltipAsShown = useCallback(
+    async (id: TooltipId) => {
+      const newState = { ...tooltipsShown, [id]: true };
+      setTooltipsShown(newState);
+      await saveTooltipsState(newState);
+    },
+    [tooltipsShown]
+  );
 
   const resetTooltips = async () => {
     const initialState: TooltipsState = {
@@ -76,10 +80,10 @@ export const useTooltip = () => {
     };
     setTooltipsShown(initialState);
     await saveTooltipsState(initialState);
-    
+
     // Também limpar o flag de onboarding para mostrar as telas de boas-vindas novamente
     await AsyncStorage.removeItem('@guia_aventureiro:skip_onboarding');
-    
+
     // Prevenir que tooltips apareçam imediatamente após reset
     setRecentlyReset(true);
     setTimeout(() => {

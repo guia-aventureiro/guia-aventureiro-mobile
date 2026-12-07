@@ -19,6 +19,8 @@ import {
   Platform,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import AsyncStorage from '@react-native-async-storage/async-storage';
+import { Ionicons } from '@expo/vector-icons';
 import { useAuth } from '../contexts/AuthContext';
 import { useTheme } from '../contexts/ThemeContext';
 import { itineraryService } from '../services/itineraryService';
@@ -29,7 +31,7 @@ import { ErrorState } from '../components/ErrorState';
 import { Toast } from '../components/Toast';
 import { OfflineIndicator } from '../components/OfflineIndicator';
 import { useToast } from '../hooks/useToast';
-import { useTooltip } from '../hooks/useTooltip';
+import { getWebGuideStorageKey, useTooltip } from '../hooks/useTooltip';
 import { useColors } from '../hooks/useColors';
 import { formatBRL } from '../components/Input';
 import { Tooltip } from '../components/Tooltip';
@@ -80,6 +82,7 @@ export const DashboardScreen = ({ navigation }: any) => {
 
   // Tooltip
   const [showCreateTooltip, setShowCreateTooltip] = useState(false);
+  const [showWebGuide, setShowWebGuide] = useState(false);
 
   // Filtros
   const [searchQuery, setSearchQuery] = useState('');
@@ -173,6 +176,30 @@ export const DashboardScreen = ({ navigation }: any) => {
     }, [user, loadItineraries])
   );
 
+  useFocusEffect(
+    useCallback(() => {
+      if (Platform.OS !== 'web' || !user?._id) return;
+      let active = true;
+      AsyncStorage.getItem(getWebGuideStorageKey(user._id))
+        .then((dismissed) => {
+          if (active) setShowWebGuide(dismissed !== 'dismissed');
+        })
+        .catch(() => {
+          if (active) setShowWebGuide(false);
+        });
+      return () => {
+        active = false;
+      };
+    }, [user?._id])
+  );
+
+  const dismissWebGuide = () => {
+    setShowWebGuide(false);
+    if (user?._id) {
+      void AsyncStorage.setItem(getWebGuideStorageKey(user._id), 'dismissed').catch(() => {});
+    }
+  };
+
   // Mostrar tooltip para criar primeiro roteiro
   useEffect(() => {
     if (!loading && itineraries.length === 0 && shouldShowTooltip('createItinerary')) {
@@ -249,7 +276,13 @@ export const DashboardScreen = ({ navigation }: any) => {
   };
 
   const renderEmpty = () => (
-    <View style={styles.emptyContainer}>
+    <View
+      style={[
+        styles.emptyContainer,
+        Platform.OS === 'web' && styles.webEmptyContainer,
+        { backgroundColor: colors.card, borderColor: colors.border },
+      ]}
+    >
       <Text style={styles.emptyEmoji}>🗺️</Text>
       <Text style={[styles.emptyTitle, { color: colors.text }]}>
         {searchQuery || statusFilter ? 'Nenhum roteiro encontrado' : 'Nenhum roteiro ainda'}
@@ -289,7 +322,8 @@ export const DashboardScreen = ({ navigation }: any) => {
   const currentSortLabel =
     sortOptions.find((opt) => opt.value === sortBy)?.label || 'Mais recentes';
   const { width: windowWidth } = useWindowDimensions();
-  const webColumns = Platform.OS === 'web' ? (windowWidth >= 1320 ? 3 : windowWidth >= 900 ? 2 : 1) : 1;
+  const webColumns =
+    Platform.OS === 'web' ? (windowWidth >= 1320 ? 3 : windowWidth >= 900 ? 2 : 1) : 1;
 
   if (loading) {
     return (
@@ -348,7 +382,10 @@ export const DashboardScreen = ({ navigation }: any) => {
               style={[
                 styles.header,
                 Platform.OS === 'web' && styles.webHeader,
-                { backgroundColor: colors.card, borderBottomColor: colors.border },
+                {
+                  backgroundColor: Platform.OS === 'web' ? colors.background : colors.card,
+                  borderBottomColor: colors.border,
+                },
               ]}
             >
               <Text
@@ -371,6 +408,37 @@ export const DashboardScreen = ({ navigation }: any) => {
                 {filteredItineraries.length === 1 ? 'roteiro' : 'roteiros'}
               </Text>
             </View>
+
+            {Platform.OS === 'web' && showWebGuide && (
+              <View style={styles.webGuide}>
+                <View style={styles.webGuideHeading}>
+                  <View style={styles.webGuideCopy}>
+                    <Text style={styles.webGuideTitle}>Comece sua primeira viagem</Text>
+                    <Text style={styles.webGuideDescription}>
+                      Escolha o destino, crie seu roteiro e acompanhe o orçamento.
+                    </Text>
+                  </View>
+                  <TouchableOpacity
+                    onPress={dismissWebGuide}
+                    accessibilityRole="button"
+                    accessibilityLabel="Fechar guia"
+                    style={styles.webGuideClose}
+                  >
+                    <Ionicons name="close" size={20} color="#28575B" />
+                  </TouchableOpacity>
+                </View>
+                <TouchableOpacity
+                  onPress={() => {
+                    dismissWebGuide();
+                    handleCreateItinerary();
+                  }}
+                  accessibilityRole="button"
+                  style={styles.webGuideAction}
+                >
+                  <Text style={styles.webGuideActionText}>Criar roteiro</Text>
+                </TouchableOpacity>
+              </View>
+            )}
 
             {/* Busca */}
             <View style={styles.searchContainer}>
@@ -478,7 +546,11 @@ export const DashboardScreen = ({ navigation }: any) => {
               numColumns={webColumns}
               key={Platform.OS === 'web' ? `dashboard-${webColumns}` : 'dashboard-mobile'}
               columnWrapperStyle={webColumns > 1 ? styles.webCardRow : undefined}
-              contentContainerStyle={[styles.listContent, Platform.OS === 'web' && styles.webListContent]}
+              contentContainerStyle={[
+                styles.listContent,
+                Platform.OS === 'web' && styles.webListContent,
+                Platform.OS === 'web' && filteredItineraries.length === 0 && styles.webEmptyList,
+              ]}
               ListEmptyComponent={renderEmpty}
               indicatorStyle={theme === 'dark' ? 'white' : 'black'}
               refreshControl={
@@ -588,7 +660,7 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   dashboardContent: { flex: 1 },
-  webDashboardContent: { width: '100%', maxWidth: 1500, alignSelf: 'center' },
+  webDashboardContent: { width: '100%' },
   loadingContainer: {
     flex: 1,
     justifyContent: 'center',
@@ -612,7 +684,23 @@ const styles = StyleSheet.create({
     marginTop: 2,
     textAlign: 'center',
   },
-  webSubtitle: { textAlign: 'left', marginTop: 4 },
+  webSubtitle: { textAlign: 'left', marginTop: 4, fontSize: 15 },
+  webGuide: {
+    marginHorizontal: 20,
+    marginTop: 16,
+    padding: 16,
+    backgroundColor: '#E8F2F4',
+    borderLeftWidth: 3,
+    borderLeftColor: '#005A8D',
+    gap: 12,
+  },
+  webGuideHeading: { flexDirection: 'row', alignItems: 'flex-start', gap: 12 },
+  webGuideCopy: { flex: 1 },
+  webGuideTitle: { color: '#173B40', fontSize: 16, fontWeight: '700' },
+  webGuideDescription: { color: '#456569', fontSize: 14, lineHeight: 20, marginTop: 4 },
+  webGuideClose: { width: 32, height: 32, alignItems: 'center', justifyContent: 'center' },
+  webGuideAction: { alignSelf: 'flex-start', paddingVertical: 5 },
+  webGuideActionText: { color: '#005A8D', fontSize: 14, fontWeight: '700' },
   addButton: {
     width: 44,
     height: 44,
@@ -678,7 +766,7 @@ const styles = StyleSheet.create({
     marginRight: 6,
   },
   filterLabel: {
-    fontSize: 14,
+    fontSize: Platform.OS === 'web' ? 15 : 14,
     fontWeight: '600',
   },
   filterLabelActive: {},
@@ -712,7 +800,9 @@ const styles = StyleSheet.create({
     padding: 20,
     paddingBottom: 100,
   },
-  webListContent: { paddingHorizontal: 24, paddingTop: 24 },
+  webListContent: { paddingHorizontal: 24, paddingTop: 24, paddingBottom: 24 },
+  webEmptyList: { flexGrow: 1 },
+  webEmptyContainer: { flex: 1 },
   webCardRow: { gap: 20 },
   emptyContainer: {
     width: '100%',
@@ -721,9 +811,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 48,
     borderWidth: 1,
-    borderColor: '#D7E2E0',
     borderRadius: 8,
-    backgroundColor: '#FFFFFF',
   },
   emptyEmoji: {
     fontSize: 64,

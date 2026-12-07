@@ -40,7 +40,7 @@ export const WebLandingScreen = ({ navigation }: any) => {
   const { width, height } = useWindowDimensions();
   const isWide = width >= 820;
 
-  const goToSignup = () => navigation.navigate('Signup');
+  const goToGuestItinerary = () => navigation.navigate('GuestItinerary');
   const goToLogin = () => navigation.navigate('Login');
 
   return (
@@ -65,7 +65,7 @@ export const WebLandingScreen = ({ navigation }: any) => {
             </Text>
             <View style={styles.heroActions}>
               <TouchableOpacity
-                onPress={goToSignup}
+                onPress={goToGuestItinerary}
                 style={styles.primaryCta}
                 accessibilityRole="button"
                 testID="web-landing-signup"
@@ -306,7 +306,7 @@ export const WebLandingScreen = ({ navigation }: any) => {
             Monte uma primeira versão do roteiro e personalize o que importa para você.
           </Text>
           <TouchableOpacity
-            onPress={goToSignup}
+            onPress={goToGuestItinerary}
             style={[styles.navCta, { backgroundColor: colors.primary }]}
             accessibilityRole="button"
           >

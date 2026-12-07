@@ -6,16 +6,20 @@ import {
   ScrollView,
   TouchableOpacity,
   ActivityIndicator,
+  Platform,
+  useWindowDimensions,
 } from 'react-native';
 import { showAlert } from '../components/CustomAlert';
 import { useAuth } from '../contexts/AuthContext';
 import { useColors } from '../hooks/useColors';
 
 export const EditPreferencesScreen = ({ navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const colors = useColors();
   const { user, updateProfile } = useAuth();
   const [saving, setSaving] = useState(false);
-  
+
   const [preferences, setPreferences] = useState({
     travelStyle: user?.preferences?.travelStyle || '',
     interests: user?.preferences?.interests || [],
@@ -79,8 +83,28 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
 
   return (
     <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-        <View style={styles.section}>
+      {Platform.OS === 'web' && (
+        <View style={styles.webHeader}>
+          <Text style={[styles.webTitle, { color: colors.text }]}>Preferências de viagem</Text>
+          <Text style={[styles.webSubtitle, { color: colors.textSecondary }]}>
+            Personalize as sugestões e os roteiros gerados para você.
+          </Text>
+        </View>
+      )}
+      <ScrollView
+        style={[styles.scrollView, isDesktopWeb && styles.scrollViewWeb]}
+        contentContainerStyle={[styles.scrollContent, isDesktopWeb && styles.scrollContentWeb]}
+        showsVerticalScrollIndicator={false}
+      >
+        <View
+          style={[
+            styles.section,
+            isDesktopWeb && [
+              styles.sectionWeb,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ],
+          ]}
+        >
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Estilo de Viagem</Text>
           <View style={styles.optionsGrid}>
             {travelStyles.map((style) => (
@@ -88,6 +112,7 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
                 key={style.value}
                 style={[
                   styles.optionButton,
+                  isDesktopWeb && styles.optionButtonWeb,
                   {
                     backgroundColor:
                       preferences.travelStyle === style.value
@@ -104,8 +129,7 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
                   style={[
                     styles.optionText,
                     {
-                      color:
-                        preferences.travelStyle === style.value ? colors.primary : colors.text,
+                      color: preferences.travelStyle === style.value ? colors.primary : colors.text,
                     },
                   ]}
                 >
@@ -116,7 +140,15 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
           </View>
         </View>
 
-        <View style={styles.section}>
+        <View
+          style={[
+            styles.section,
+            isDesktopWeb && [
+              styles.sectionWeb,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ],
+          ]}
+        >
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Orçamento</Text>
           <View style={styles.optionsGrid}>
             {budgetOptions.map((budget) => (
@@ -124,6 +156,7 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
                 key={budget.value}
                 style={[
                   styles.optionButton,
+                  isDesktopWeb && styles.optionButtonWeb,
                   {
                     backgroundColor:
                       preferences.budgetLevel === budget.value
@@ -152,7 +185,15 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
           </View>
         </View>
 
-        <View style={styles.section}>
+        <View
+          style={[
+            styles.section,
+            isDesktopWeb && [
+              styles.sectionWeb,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ],
+          ]}
+        >
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Ritmo da Viagem</Text>
           <View style={styles.optionsGrid}>
             {paceOptions.map((pace) => (
@@ -160,6 +201,7 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
                 key={pace.value}
                 style={[
                   styles.optionButton,
+                  isDesktopWeb && styles.optionButtonWeb,
                   {
                     backgroundColor:
                       preferences.pace === pace.value
@@ -186,7 +228,15 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
           </View>
         </View>
 
-        <View style={styles.section}>
+        <View
+          style={[
+            styles.section,
+            isDesktopWeb && [
+              styles.sectionWeb,
+              { backgroundColor: colors.card, borderColor: colors.border },
+            ],
+          ]}
+        >
           <Text style={[styles.sectionTitle, { color: colors.text }]}>Interesses</Text>
           <Text style={[styles.sectionSubtitle, { color: colors.textSecondary }]}>
             Selecione um ou mais
@@ -197,6 +247,7 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
                 key={interest.value}
                 style={[
                   styles.optionButton,
+                  isDesktopWeb && styles.optionButtonWeb,
                   {
                     backgroundColor: preferences.interests.includes(interest.value)
                       ? colors.primary + '20'
@@ -227,9 +278,22 @@ export const EditPreferencesScreen = ({ navigation }: any) => {
         </View>
       </ScrollView>
 
-      <View style={[styles.footer, { backgroundColor: colors.card, borderTopColor: colors.border }]}>
+      <View
+        style={[
+          styles.footer,
+          isDesktopWeb && styles.footerWeb,
+          {
+            backgroundColor: isDesktopWeb ? colors.background : colors.card,
+            borderTopColor: colors.border,
+          },
+        ]}
+      >
         <TouchableOpacity
-          style={[styles.saveButton, { backgroundColor: colors.primary }]}
+          style={[
+            styles.saveButton,
+            isDesktopWeb && styles.saveButtonWeb,
+            { backgroundColor: colors.primary },
+          ]}
           onPress={handleSave}
           disabled={saving}
         >
@@ -252,8 +316,45 @@ const styles = StyleSheet.create({
     flex: 1,
     padding: 16,
   },
+  scrollViewWeb: {
+    padding: 0,
+  },
+  scrollContent: {
+    paddingBottom: 8,
+  },
+  scrollContentWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    paddingHorizontal: 28,
+    paddingTop: 16,
+  },
+  webHeader: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 28,
+    paddingTop: 24,
+  },
+  webTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+  },
+  webSubtitle: {
+    fontSize: 14,
+    marginTop: 6,
+  },
   section: {
     marginBottom: 24,
+  },
+  sectionWeb: {
+    width: '48%',
+    borderWidth: 1,
+    borderRadius: 8,
+    padding: 20,
   },
   sectionTitle: {
     fontSize: 18,
@@ -277,6 +378,11 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     minWidth: 100,
   },
+  optionButtonWeb: {
+    flexGrow: 1,
+    flexBasis: '30%',
+    minWidth: 120,
+  },
   optionText: {
     fontSize: 14,
     fontWeight: '600',
@@ -285,10 +391,22 @@ const styles = StyleSheet.create({
     padding: 16,
     borderTopWidth: 1,
   },
+  footerWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    alignItems: 'flex-end',
+    borderTopWidth: 0,
+    paddingHorizontal: 28,
+    paddingBottom: 24,
+  },
   saveButton: {
     padding: 16,
     borderRadius: 12,
     alignItems: 'center',
+  },
+  saveButtonWeb: {
+    width: 280,
   },
   saveButtonText: {
     color: '#FFFFFF',

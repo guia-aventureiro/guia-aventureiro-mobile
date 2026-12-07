@@ -17,6 +17,7 @@ import {
   Platform,
   Switch,
   InteractionManager,
+  useWindowDimensions,
 } from 'react-native';
 import { showAlert } from '../components/CustomAlert';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -33,11 +34,13 @@ import analyticsService from '../services/analyticsService';
 import { apiUrl } from '../config/env';
 import { OVERLAY_COLORS } from '../constants/colors';
 import { Tooltip } from '../components/Tooltip';
-import { useTooltip } from '../hooks/useTooltip';
+import { getWebGuideStorageKey, useTooltip } from '../hooks/useTooltip';
 import { PlanBadge } from '../components/PlanBadge';
 import { useMySubscription } from '../hooks/useSubscription';
 
 export const ProfileScreen = ({ navigation }: any) => {
+  const { width } = useWindowDimensions();
+  const isDesktopWeb = Platform.OS === 'web' && width >= 900;
   const { user, logout, updateProfile } = useAuth();
   const colors = useColors();
   const { shouldShowTooltip, markTooltipAsShown, resetTooltips } = useTooltip();
@@ -308,6 +311,18 @@ export const ProfileScreen = ({ navigation }: any) => {
   };
 
   const handleResetTutorial = async () => {
+    if (Platform.OS === 'web') {
+      if (user?._id) {
+        try {
+          await AsyncStorage.removeItem(getWebGuideStorageKey(user._id));
+          navigation.navigate('Dashboard', { screen: 'DashboardMain' });
+        } catch {
+          showAlert('Erro', 'Não foi possível abrir o guia. Tente novamente.');
+        }
+      }
+      return;
+    }
+
     // Fechar tooltip de achievements se estiver aberto
     setShowAchievementsTooltip(false);
 
@@ -477,15 +492,31 @@ export const ProfileScreen = ({ navigation }: any) => {
       style={[styles.safeArea, { backgroundColor: colors.background }]}
       edges={['top', 'left', 'right']}
     >
-      <ScrollView style={styles.container}>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={[
+          styles.contentContainer,
+          isDesktopWeb && styles.contentContainerWeb,
+        ]}
+      >
         <View
           style={[
             styles.header,
-            { backgroundColor: colors.card, borderBottomColor: colors.border },
+            isDesktopWeb && styles.headerWeb,
+            {
+              backgroundColor: Platform.OS === 'web' ? colors.background : colors.card,
+              borderBottomColor: colors.border,
+            },
           ]}
         >
           <TouchableOpacity onPress={handleEditProfile}>
-            <View style={[styles.avatarContainer, { backgroundColor: colors.primary }]}>
+            <View
+              style={[
+                styles.avatarContainer,
+                isDesktopWeb && styles.avatarContainerWeb,
+                { backgroundColor: colors.primary },
+              ]}
+            >
               {user?.avatar ? (
                 <Image source={{ uri: user.avatar }} style={styles.headerAvatarImage} />
               ) : (
@@ -495,18 +526,20 @@ export const ProfileScreen = ({ navigation }: any) => {
               )}
             </View>
           </TouchableOpacity>
-          <Text style={[styles.name, { color: colors.text }]}>{user?.name}</Text>
-          <Text style={[styles.email, { color: colors.textSecondary }]}>{user?.email}</Text>
-          <Text style={[styles.memberSince, { color: colors.textSecondary }]}>
-            Membro desde {formatDate(user?.createdAt || '')}
-          </Text>
-          <View style={{ marginTop: 8 }}>
-            <PlanBadge plan={currentPlan} size="medium" />
+          <View style={[styles.identity, isDesktopWeb && styles.identityWeb]}>
+            <Text style={[styles.name, { color: colors.text }]}>{user?.name}</Text>
+            <Text style={[styles.email, { color: colors.textSecondary }]}>{user?.email}</Text>
+            <Text style={[styles.memberSince, { color: colors.textSecondary }]}>
+              Membro desde {formatDate(user?.createdAt || '')}
+            </Text>
+            <View style={{ marginTop: 8 }}>
+              <PlanBadge plan={currentPlan} size="medium" />
+            </View>
           </View>
         </View>
 
         {/* Estatísticas */}
-        <View style={styles.section}>
+        <View style={[styles.section, isDesktopWeb && styles.sectionWeb]}>
           <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>ESTATÍSTICAS</Text>
           {loadingStats ? (
             <View style={[styles.statsContainer, { backgroundColor: colors.card }]}>
@@ -565,135 +598,152 @@ export const ProfileScreen = ({ navigation }: any) => {
           )}
         </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>ASSINATURA</Text>
-          <TouchableOpacity
-            style={[
-              styles.menuItem,
-              { backgroundColor: colors.card, borderBottomColor: colors.border },
-            ]}
-            onPress={() => navigation.navigate('Usage')}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-              <Text style={{ fontSize: 20 }}>📊</Text>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.menuText, { color: colors.text }]}>Uso & Assinatura</Text>
-                <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
-                  Veja seu uso e gerencie seu plano
-                </Text>
-              </View>
+        <View style={[styles.settingsGrid, isDesktopWeb && styles.settingsGridWeb]}>
+          <View style={[styles.settingsColumn, isDesktopWeb && styles.settingsColumnWeb]}>
+            <View style={[styles.section, isDesktopWeb && styles.sectionWeb]}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>ASSINATURA</Text>
+              <TouchableOpacity
+                style={[
+                  styles.menuItem,
+                  { backgroundColor: colors.card, borderBottomColor: colors.border },
+                ]}
+                onPress={() => navigation.navigate('Usage')}
+              >
+                <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                  <Text style={{ fontSize: 20 }}>📊</Text>
+                  <View style={{ flex: 1 }}>
+                    <Text style={[styles.menuText, { color: colors.text }]}>Uso & Assinatura</Text>
+                    <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
+                      Veja seu uso e gerencie seu plano
+                    </Text>
+                  </View>
+                </View>
+                <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
+              </TouchableOpacity>
+              {currentPlan === 'free' && (
+                <TouchableOpacity
+                  style={[
+                    styles.menuItem,
+                    { backgroundColor: colors.card, borderBottomColor: colors.border },
+                  ]}
+                  onPress={() => navigation.navigate('UpgradeWebview')}
+                >
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                    <Text style={{ fontSize: 20 }}>🚀</Text>
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.menuText, { color: colors.text }]}>
+                        Fazer Upgrade Premium
+                      </Text>
+                      <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
+                        Desbloqueie todos os recursos
+                      </Text>
+                    </View>
+                  </View>
+                  <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
+                </TouchableOpacity>
+              )}
             </View>
-            <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
-          </TouchableOpacity>
-          {currentPlan === 'free' && (
-            <TouchableOpacity
-              style={[
-                styles.menuItem,
-                { backgroundColor: colors.card, borderBottomColor: colors.border },
-              ]}
-              onPress={() => navigation.navigate('UpgradeWebview')}
-            >
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <Text style={{ fontSize: 20 }}>🚀</Text>
-                <View style={{ flex: 1 }}>
-                  <Text style={[styles.menuText, { color: colors.text }]}>
-                    Fazer Upgrade Premium
-                  </Text>
+
+            <View style={[styles.section, isDesktopWeb && styles.sectionWeb]}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>APARÊNCIA</Text>
+              <ThemeToggle />
+            </View>
+          </View>
+          <View style={[styles.settingsColumn, isDesktopWeb && styles.settingsColumnWeb]}>
+            <View style={[styles.section, isDesktopWeb && styles.sectionWeb]}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>CONTA</Text>
+              <TouchableOpacity
+                style={[
+                  styles.menuItem,
+                  { backgroundColor: colors.card, borderBottomColor: colors.border },
+                ]}
+                onPress={handleEditProfile}
+              >
+                <Text style={[styles.menuText, { color: colors.text }]}>Editar perfil</Text>
+                <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.menuItem,
+                  { backgroundColor: colors.card, borderBottomColor: colors.border },
+                ]}
+                onPress={handleChangePassword}
+              >
+                <Text style={[styles.menuText, { color: colors.text }]}>Alterar senha</Text>
+                <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
+              </TouchableOpacity>
+            </View>
+
+            <View style={[styles.section, isDesktopWeb && styles.sectionWeb]}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+                COMPARTILHAR
+              </Text>
+              <TouchableOpacity
+                style={[
+                  styles.menuItem,
+                  { backgroundColor: colors.card, borderBottomColor: colors.border },
+                ]}
+                onPress={() => setShowShareModal(true)}
+              >
+                <View>
+                  <Text style={[styles.menuText, { color: colors.text }]}>Compartilhar perfil</Text>
                   <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
-                    Desbloqueie todos os recursos
+                    {publicProfile ? 'Perfil público' : 'Perfil privado'}
                   </Text>
                 </View>
-              </View>
-              <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
-            </TouchableOpacity>
-          )}
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>APARÊNCIA</Text>
-          <ThemeToggle />
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>CONTA</Text>
-          <TouchableOpacity
-            style={[
-              styles.menuItem,
-              { backgroundColor: colors.card, borderBottomColor: colors.border },
-            ]}
-            onPress={handleEditProfile}
-          >
-            <Text style={[styles.menuText, { color: colors.text }]}>Editar perfil</Text>
-            <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
-          </TouchableOpacity>
-          <TouchableOpacity
-            style={[
-              styles.menuItem,
-              { backgroundColor: colors.card, borderBottomColor: colors.border },
-            ]}
-            onPress={handleChangePassword}
-          >
-            <Text style={[styles.menuText, { color: colors.text }]}>Alterar senha</Text>
-            <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
-          </TouchableOpacity>
-        </View>
-
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>COMPARTILHAR</Text>
-          <TouchableOpacity
-            style={[
-              styles.menuItem,
-              { backgroundColor: colors.card, borderBottomColor: colors.border },
-            ]}
-            onPress={() => setShowShareModal(true)}
-          >
-            <View>
-              <Text style={[styles.menuText, { color: colors.text }]}>Compartilhar perfil</Text>
-              <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
-                {publicProfile ? 'Perfil público' : 'Perfil privado'}
-              </Text>
+                <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
-          </TouchableOpacity>
-        </View>
 
-        <View style={styles.section}>
-          <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>CONFIGURAÇÕES</Text>
-          <TouchableOpacity
-            style={[
-              styles.menuItem,
-              { backgroundColor: colors.card, borderBottomColor: colors.border },
-            ]}
-            onPress={() => setShowSettingsModal(true)}
-          >
-            <View>
-              <Text style={[styles.menuText, { color: colors.text }]}>Dados e armazenamento</Text>
-              <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
-                Cache: {cacheSize}
+            <View style={[styles.section, isDesktopWeb && styles.sectionWeb]}>
+              <Text style={[styles.sectionTitle, { color: colors.textSecondary }]}>
+                CONFIGURAÇÕES
               </Text>
-            </View>
-            <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
-          </TouchableOpacity>
+              <TouchableOpacity
+                style={[
+                  styles.menuItem,
+                  { backgroundColor: colors.card, borderBottomColor: colors.border },
+                ]}
+                onPress={() => setShowSettingsModal(true)}
+              >
+                <View>
+                  <Text style={[styles.menuText, { color: colors.text }]}>
+                    Dados e armazenamento
+                  </Text>
+                  <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
+                    Cache: {cacheSize}
+                  </Text>
+                </View>
+                <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
+              </TouchableOpacity>
 
-          <TouchableOpacity
-            style={[
-              styles.menuItem,
-              { backgroundColor: colors.card, borderBottomColor: colors.border },
-            ]}
-            onPress={handleResetTutorial}
-          >
-            <View>
-              <Text style={[styles.menuText, { color: colors.text }]}>Rever Tutorial</Text>
-              <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
-                Ver novamente as dicas do app
-              </Text>
+              <TouchableOpacity
+                style={[
+                  styles.menuItem,
+                  { backgroundColor: colors.card, borderBottomColor: colors.border },
+                ]}
+                onPress={handleResetTutorial}
+              >
+                <View>
+                  <Text style={[styles.menuText, { color: colors.text }]}>Rever Tutorial</Text>
+                  <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
+                    {Platform.OS === 'web'
+                      ? 'Ver o guia de primeiros passos'
+                      : 'Ver novamente as dicas do app'}
+                  </Text>
+                </View>
+                <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>🔄</Text>
+              </TouchableOpacity>
             </View>
-            <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>🔄</Text>
-          </TouchableOpacity>
+          </View>
         </View>
 
         <TouchableOpacity
-          style={[styles.logoutButton, { backgroundColor: colors.error }]}
+          style={[
+            styles.logoutButton,
+            isDesktopWeb && styles.logoutButtonWeb,
+            { backgroundColor: colors.error },
+          ]}
           onPress={handleLogout}
         >
           <Text style={styles.logoutText}>Sair da conta</Text>
@@ -1127,24 +1177,54 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
   },
+  contentContainer: {
+    paddingBottom: 24,
+  },
+  contentContainerWeb: {
+    width: '100%',
+    maxWidth: 1120,
+    alignSelf: 'center',
+    paddingHorizontal: 32,
+    paddingBottom: 40,
+  },
   header: {
     alignItems: 'center',
     padding: 32,
     borderBottomWidth: 1,
   },
+  headerWeb: {
+    flexDirection: 'row',
+    justifyContent: 'flex-start',
+    gap: 24,
+    paddingHorizontal: 32,
+    paddingVertical: 24,
+    borderBottomWidth: 0,
+    borderRadius: 8,
+    marginTop: 28,
+    marginBottom: 8,
+  },
+  identity: {
+    alignItems: 'center',
+  },
+  identityWeb: {
+    alignItems: 'flex-start',
+  },
   avatarContainer: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
+    width: Platform.OS === 'web' ? 96 : 80,
+    height: Platform.OS === 'web' ? 96 : 80,
+    borderRadius: Platform.OS === 'web' ? 48 : 40,
     justifyContent: 'center',
     alignItems: 'center',
     marginBottom: 16,
     overflow: 'hidden',
   },
+  avatarContainerWeb: {
+    marginBottom: 0,
+  },
   headerAvatarImage: {
     width: '100%',
     height: '100%',
-    borderRadius: 40,
+    borderRadius: Platform.OS === 'web' ? 48 : 40,
   },
   avatarText: {
     fontSize: 32,
@@ -1160,7 +1240,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   memberSince: {
-    fontSize: 12,
+    fontSize: Platform.OS === 'web' ? 14 : 12,
     fontStyle: 'italic',
   },
   premiumBadge: {
@@ -1176,6 +1256,31 @@ const styles = StyleSheet.create({
   section: {
     marginTop: 24,
     paddingHorizontal: 20,
+  },
+  sectionWeb: {
+    flex: 1,
+    minWidth: 0,
+    marginTop: 20,
+    paddingHorizontal: 0,
+  },
+  settingsGrid: {
+    width: '100%',
+  },
+  settingsGridWeb: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 40,
+  },
+  settingsColumn: {
+    minWidth: 0,
+  },
+  settingsColumnWeb: {
+    flex: 1,
+  },
+  logoutButtonWeb: {
+    width: 220,
+    alignSelf: 'flex-end',
+    marginRight: 0,
   },
   sectionTitle: {
     fontSize: 14,
@@ -1196,7 +1301,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
   },
   menuSubtext: {
-    fontSize: 12,
+    fontSize: Platform.OS === 'web' ? 14 : 12,
     marginTop: 4,
   },
   menuArrow: {
@@ -1237,7 +1342,7 @@ const styles = StyleSheet.create({
     marginBottom: 4,
   },
   statLabel: {
-    fontSize: 12,
+    fontSize: Platform.OS === 'web' ? 14 : 12,
     textTransform: 'uppercase',
     fontWeight: '600',
   },

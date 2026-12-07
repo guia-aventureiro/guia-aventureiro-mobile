@@ -9,6 +9,7 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   Keyboard,
+  Platform,
 } from 'react-native';
 import { placesService, PlaceSuggestion, PlaceDetails } from '../services/placesService';
 import { useColors } from '../hooks/useColors';
@@ -38,7 +39,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   const [suggestions, setSuggestions] = useState<PlaceSuggestion[]>([]);
   const [loading, setLoading] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
+  const [searchError, setSearchError] = useState(false);
   const ignoreNextSearch = useRef(false);
+  const requestId = useRef(0);
 
   // Atualizar input quando initialValue mudar
   useEffect(() => {
@@ -56,9 +59,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     }
 
     const timer = setTimeout(() => {
-      if (input.length >= 3 && showSuggestions) {
-        searchPlaces(input);
-      } else if (input.length < 3) {
+      if (input.trim().length >= 3 && showSuggestions) {
+        searchPlaces(input.trim());
+      } else if (input.trim().length < 3) {
         setSuggestions([]);
         setShowSuggestions(false);
       }
@@ -68,20 +71,30 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
   }, [input]);
 
   const searchPlaces = async (query: string) => {
+    const currentRequest = ++requestId.current;
     setLoading(true);
+    setSearchError(false);
     try {
       const results = await placesService.searchPlaces(query);
-      setSuggestions(results);
-      setShowSuggestions(true);
+      if (currentRequest === requestId.current) {
+        setSuggestions(results);
+        setShowSuggestions(true);
+      }
     } catch (error) {
       console.error('Erro ao buscar lugares:', error);
-      setSuggestions([]);
+      if (currentRequest === requestId.current) {
+        setSuggestions([]);
+        setSearchError(true);
+      }
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) {
+        setLoading(false);
+      }
     }
   };
 
   const handleSelectPlace = async (suggestion: PlaceSuggestion) => {
+    requestId.current += 1;
     // Marcar para ignorar a próxima busca
     ignoreNextSearch.current = true;
 
@@ -91,6 +104,8 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
     // Esconder sugestões e atualizar input imediatamente
     setShowSuggestions(false);
     setSuggestions([]);
+    setLoading(false);
+    setSearchError(false);
     setInput(suggestion.description);
 
     // Buscar detalhes do lugar em background
@@ -119,8 +134,19 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           placeholderTextColor={colors.textSecondary}
           value={input}
           onChangeText={(text) => {
+            requestId.current += 1;
             setInput(text);
             setShowSuggestions(true);
+            setSuggestions([]);
+            setSearchError(false);
+            setLoading(text.trim().length >= 3);
+          }}
+          onSubmitEditing={() => {
+            if (suggestions.length > 0) {
+              void handleSelectPlace(suggestions[0]);
+            } else if (input.trim().length >= 3) {
+              void searchPlaces(input.trim());
+            }
           }}
           autoCapitalize="words"
           autoCorrect={false}
@@ -165,10 +191,26 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
               </TouchableOpacity>
             ))}
           </ScrollView>
+          {Platform.OS === 'web' &&
+            React.createElement(
+              'a',
+              {
+                href: 'https://www.openstreetmap.org/copyright',
+                target: '_blank',
+                rel: 'noopener noreferrer',
+                style: {
+                  color: colors.textSecondary,
+                  fontSize: 11,
+                  padding: 8,
+                  textAlign: 'right',
+                },
+              },
+              '© OpenStreetMap contributors'
+            )}
         </View>
       ) : null}
 
-      {showSuggestions && suggestions.length === 0 && !loading && input.length >= 3 ? (
+      {showSuggestions && suggestions.length === 0 && !loading && input.trim().length >= 3 ? (
         <View
           style={[
             styles.noResults,
@@ -176,7 +218,9 @@ export const PlaceAutocomplete: React.FC<PlaceAutocompleteProps> = ({
           ]}
         >
           <Text style={[styles.noResultsText, { color: colors.textSecondary }]}>
-            Nenhum resultado encontrado
+            {searchError
+              ? 'Não foi possível buscar destinos. Tente novamente.'
+              : 'Nenhum resultado encontrado'}
           </Text>
         </View>
       ) : null}

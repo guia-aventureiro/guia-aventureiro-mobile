@@ -67,17 +67,31 @@ export const GenerateScreen = ({ navigation }: any) => {
   // Limpar campos quando a tela ganhar foco
   useFocusEffect(
     useCallback(() => {
-      setCity('');
-      setCountry('');
+      let guestDraft: any = null;
+      if (Platform.OS === 'web' && typeof window !== 'undefined') {
+        try {
+          const storedDraft = window.sessionStorage.getItem('guestItineraryDraft');
+          guestDraft = storedDraft ? JSON.parse(storedDraft) : null;
+          if (guestDraft) window.sessionStorage.removeItem('guestItineraryDraft');
+        } catch {
+          guestDraft = null;
+        }
+      }
+
+      setCity(guestDraft?.city || '');
+      setCountry(guestDraft?.country || '');
       setCoverImage('');
-      setStartDate('');
-      setEndDate('');
-      setBudgetLevel('medio');
-      setTravelStyle('solo');
+      setStartDate(guestDraft?.startDate || '');
+      setEndDate(guestDraft?.endDate || '');
+      setBudgetLevel(guestDraft?.budgetLevel || 'medio');
+      setTravelStyle(guestDraft?.travelStyle || 'solo');
       setDateErrors({ start: '', end: '' });
       setResetKey((prev) => prev + 1); // Força recriação do PlaceAutocomplete
+    }, [])
+  );
 
-      // Mostrar tooltip IA na primeira vez
+  useFocusEffect(
+    useCallback(() => {
       if (shouldShowTooltip('useAI')) {
         const timer = setTimeout(() => setShowAITooltip(true), 1500);
         return () => clearTimeout(timer);
@@ -350,6 +364,7 @@ export const GenerateScreen = ({ navigation }: any) => {
               key={resetKey}
               label="Buscar destino"
               placeholder="Digite uma cidade... (Ex: Paris, Rio de Janeiro)"
+              initialValue={city && country ? `${city}, ${country}` : ''}
               onPlaceSelected={(details) => {
                 setCity(details.city);
                 setCountry(details.country);
@@ -445,10 +460,13 @@ export const GenerateScreen = ({ navigation }: any) => {
                   accessibilityState={{ checked: budgetLevel === option.value }}
                   testID={`generate-budget-${option.value}`}
                 >
-                  {Platform.OS !== 'web' && <Text style={styles.optionIcon}>{option.icon}</Text>}
+                  <Text style={[styles.optionIcon, Platform.OS === 'web' && styles.webOptionIcon]}>
+                    {option.icon}
+                  </Text>
                   <Text
                     style={[
                       styles.optionLabel,
+                      Platform.OS === 'web' && styles.webOptionLabel,
                       {
                         color: budgetLevel === option.value ? colors.primary : colors.textSecondary,
                       },
@@ -480,10 +498,13 @@ export const GenerateScreen = ({ navigation }: any) => {
                   accessibilityState={{ checked: travelStyle === option.value }}
                   testID={`generate-style-${option.value}`}
                 >
-                  {Platform.OS !== 'web' && <Text style={styles.optionIcon}>{option.icon}</Text>}
+                  <Text style={[styles.optionIcon, Platform.OS === 'web' && styles.webOptionIcon]}>
+                    {option.icon}
+                  </Text>
                   <Text
                     style={[
                       styles.optionLabel,
+                      Platform.OS === 'web' && styles.webOptionLabel,
                       {
                         color: travelStyle === option.value ? colors.primary : colors.textSecondary,
                       },
@@ -555,8 +576,6 @@ const styles = StyleSheet.create({
   },
   webContent: {
     width: '100%',
-    maxWidth: 1100,
-    alignSelf: 'center',
     paddingHorizontal: 32,
     paddingTop: 32,
   },
@@ -596,7 +615,6 @@ const styles = StyleSheet.create({
   webOption: {
     flex: 1,
     minWidth: 120,
-    maxWidth: 180,
     borderWidth: 1,
     borderRadius: 6,
     paddingVertical: 12,
@@ -607,10 +625,12 @@ const styles = StyleSheet.create({
     fontSize: 32,
     marginBottom: 8,
   },
+  webOptionIcon: { fontSize: 26, marginBottom: 6 },
   optionLabel: {
     fontSize: 12,
     fontWeight: '600',
   },
+  webOptionLabel: { fontSize: 14 },
   optionLabelSelected: {},
   generateButton: {
     marginTop: 16,

@@ -1,6 +1,14 @@
 // mobile/src/components/ItineraryCard.tsx
 import React, { useEffect, useMemo, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Image, Platform, useWindowDimensions } from 'react-native';
+import {
+  View,
+  Text,
+  StyleSheet,
+  TouchableOpacity,
+  Image,
+  Platform,
+  useWindowDimensions,
+} from 'react-native';
 import { Itinerary } from '../types';
 import { useColors } from '../hooks/useColors';
 import { format } from 'date-fns';

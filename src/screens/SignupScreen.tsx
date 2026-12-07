@@ -87,6 +87,7 @@ export const SignupScreen = ({ navigation }: any) => {
   };
 
   const handleSignup = async () => {
+    if (loading) return;
     if (!validate()) return;
 
     setLoading(true);
@@ -183,6 +184,7 @@ export const SignupScreen = ({ navigation }: any) => {
         error={errors.confirmPassword}
         secureTextEntry
         autoCapitalize="none"
+        onSubmitEditing={Platform.OS === 'web' ? handleSignup : undefined}
         testID="signup-confirm-password"
       />
       <Button
