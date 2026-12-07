@@ -37,7 +37,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         setUser(stored.user);
         setAccessToken(stored.accessToken);
       }
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     } catch (error) {
       console.error('Erro ao carregar autenticação:', error);
     } finally {
@@ -51,7 +51,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { user, accessToken } = await authService.signup(name, email, password);
       setUser(user);
       setAccessToken(accessToken);
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     } catch (error: any) {
       const status = error.response?.status;
       const response = error.response?.data;
@@ -60,7 +60,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         ? response.errors.map((item: any) => item?.msg).filter(Boolean)
         : [];
       let userMessage = 'Erro ao criar conta. Tente novamente.';
-      
+
       if (status === 409 || /email já está em uso/i.test(responseMessage)) {
         userMessage = 'Este email já está registrado.';
       } else if (status === 400) {
@@ -72,7 +72,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (status === 429) {
         userMessage = 'Muitas tentativas. Aguarde alguns minutos.';
       }
-      
+
       showAlert('Erro', userMessage);
       throw error;
     } finally {
@@ -86,12 +86,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       const { user, accessToken } = await authService.login(email, password);
       setUser(user);
       setAccessToken(accessToken);
-      await new Promise(resolve => setTimeout(resolve, 1500));
+      await new Promise((resolve) => setTimeout(resolve, 1500));
     } catch (error: any) {
       // Don't expose server error messages to user (prevents user enumeration)
       const status = error.response?.status;
       let userMessage = 'Erro ao fazer login. Tente novamente.';
-      
+
       if (status === 401) {
         userMessage = 'Credenciais inválidas.';
       } else if (status === 429) {
@@ -99,7 +99,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else if (status === 503) {
         userMessage = 'Serviço indisponível. Tente novamente mais tarde.';
       }
-      
+
       showAlert('Erro', userMessage);
       throw error;
     } finally {
@@ -111,7 +111,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     try {
       setIsTransitioning(true);
       await authService.logout();
-      await new Promise(resolve => setTimeout(resolve, 1000));
+      await new Promise((resolve) => setTimeout(resolve, 1000));
       setUser(null);
       setAccessToken(null);
     } catch (error) {
@@ -136,25 +136,33 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, []);
 
-  const updateProfile = useCallback(async (name: string, avatar?: string, preferences?: any, publicProfile?: boolean) => {
-    try {
-      const updatedUser = await authService.updateProfile(name, avatar, preferences, publicProfile);
-      setUser(updatedUser);
-      return updatedUser;
-    } catch (error: any) {
-      // Don't expose server error messages
-      const status = error.response?.status;
-      let message = 'Erro ao atualizar perfil. Tente novamente.';
-      
-      if (status === 400) {
-        message = 'Dados inválidos.';
-      } else if (status === 413) {
-        message = 'Foto muito grande. Use uma imagem menor.';
+  const updateProfile = useCallback(
+    async (name: string, avatar?: string, preferences?: any, publicProfile?: boolean) => {
+      try {
+        const updatedUser = await authService.updateProfile(
+          name,
+          avatar,
+          preferences,
+          publicProfile
+        );
+        setUser(updatedUser);
+        return updatedUser;
+      } catch (error: any) {
+        // Don't expose server error messages
+        const status = error.response?.status;
+        let message = 'Erro ao atualizar perfil. Tente novamente.';
+
+        if (status === 400) {
+          message = 'Dados inválidos.';
+        } else if (status === 413) {
+          message = 'Foto muito grande. Use uma imagem menor.';
+        }
+
+        throw new Error(message);
       }
-      
-      throw new Error(message);
-    }
-  }, []);
+    },
+    []
+  );
 
   const contextValue = useMemo(
     () => ({
@@ -168,14 +176,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       refreshAuth,
       updateProfile,
     }),
-    [user, accessToken, isLoading, isTransitioning, login, signup, logout, refreshAuth, updateProfile]
+    [
+      user,
+      accessToken,
+      isLoading,
+      isTransitioning,
+      login,
+      signup,
+      logout,
+      refreshAuth,
+      updateProfile,
+    ]
   );
 
-  return (
-    <AuthContext.Provider value={contextValue}>
-      {children}
-    </AuthContext.Provider>
-  );
+  return <AuthContext.Provider value={contextValue}>{children}</AuthContext.Provider>;
 };
 
 export const useAuth = () => {
