@@ -14,6 +14,7 @@ import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { useColors } from '../hooks/useColors';
 import { WebAuthLayout } from '../components/WebAuthLayout';
+import { showAlert } from '../components/CustomAlert';
 
 export const LoginScreen = ({ navigation }: any) => {
   const colors = useColors();
@@ -22,6 +23,7 @@ export const LoginScreen = ({ navigation }: any) => {
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState({ email: '', password: '' });
+  const [formError, setFormError] = useState('');
 
   const validate = () => {
     let valid = true;
@@ -53,6 +55,7 @@ export const LoginScreen = ({ navigation }: any) => {
 
     setLoading(true);
     setErrors({ email: '', password: '' });
+    setFormError('');
     try {
       await login(email.trim(), password);
     } catch (error: any) {
@@ -60,36 +63,28 @@ export const LoginScreen = ({ navigation }: any) => {
       const serverMessage = error.response?.data?.message;
 
       if (status === 401) {
-        setErrors({
-          email: 'Verifique seu e-mail.',
-          password: 'E-mail ou senha incorretos.',
-        });
+        setErrors({ email: '', password: '' });
+        setFormError('E-mail ou senha incorretos. Verifique os dados e tente novamente.');
+        showAlert('Não foi possível entrar', 'E-mail ou senha incorretos. Verifique os dados e tente novamente.');
       } else if (status === 400) {
-        setErrors({
-          email: serverMessage || 'Dados de login inválidos.',
-          password: '',
-        });
+        setErrors({ email: '', password: '' });
+        setFormError(serverMessage || 'Dados de login inválidos. Verifique os campos.');
       } else if (status === 429) {
-        setErrors({
-          email: '',
-          password: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
-        });
+        setErrors({ email: '', password: '' });
+        setFormError('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
+        showAlert('Muitas tentativas', 'Aguarde alguns minutos antes de tentar entrar novamente.');
       } else if (status === 503 || status === 502 || status === 504) {
-        setErrors({
-          email: '',
-          password: 'O serviço está temporariamente indisponível. Tente novamente em instantes.',
-        });
+        setErrors({ email: '', password: '' });
+        setFormError('O serviço está temporariamente indisponível. Tente novamente em instantes.');
+        showAlert('Serviço indisponível', 'Tente entrar novamente em instantes.');
       } else if (!error.response) {
-        setErrors({
-          email: '',
-          password:
-            'Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.',
-        });
+        setErrors({ email: '', password: '' });
+        setFormError('Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.');
+        showAlert('Falha de conexão', 'Verifique sua internet e tente entrar novamente.');
       } else {
-        setErrors({
-          email: '',
-          password: 'Não foi possível entrar agora. Tente novamente.',
-        });
+        setErrors({ email: '', password: '' });
+        setFormError('Não foi possível entrar agora. Tente novamente.');
+        showAlert('Erro ao entrar', 'Não foi possível entrar agora. Tente novamente.');
       }
     } finally {
       setLoading(false);
@@ -121,6 +116,15 @@ export const LoginScreen = ({ navigation }: any) => {
         onSubmitEditing={Platform.OS === 'web' ? handleLogin : undefined}
         testID="login-password"
       />
+      {formError ? (
+        <View
+          accessibilityRole="alert"
+          testID="login-error"
+          style={[styles.formError, { backgroundColor: colors.error + '12', borderColor: colors.error }]}
+        >
+          <Text style={[styles.formErrorText, { color: colors.error }]}>{formError}</Text>
+        </View>
+      ) : null}
       <Button
         title="Entrar"
         onPress={handleLogin}
@@ -204,6 +208,19 @@ const styles = StyleSheet.create({
   },
   form: {
     width: '100%',
+  },
+  formError: {
+    width: '100%',
+    borderWidth: 1,
+    borderRadius: 8,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    marginTop: 4,
+  },
+  formErrorText: {
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
   },
   loginButton: { width: '100%', marginTop: 8 },
   signupLink: {
