@@ -88,19 +88,6 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       setAccessToken(accessToken);
       await new Promise((resolve) => setTimeout(resolve, 1500));
     } catch (error: any) {
-      // Don't expose server error messages to user (prevents user enumeration)
-      const status = error.response?.status;
-      let userMessage = 'Erro ao fazer login. Tente novamente.';
-
-      if (status === 401) {
-        userMessage = 'Credenciais inválidas.';
-      } else if (status === 429) {
-        userMessage = 'Muitas tentativas. Aguarde alguns minutos.';
-      } else if (status === 503) {
-        userMessage = 'Serviço indisponível. Tente novamente mais tarde.';
-      }
-
-      showAlert('Erro', userMessage);
       throw error;
     } finally {
       setIsTransitioning(false);

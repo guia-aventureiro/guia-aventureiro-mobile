@@ -52,10 +52,45 @@ export const LoginScreen = ({ navigation }: any) => {
     if (!validate()) return;
 
     setLoading(true);
+    setErrors({ email: '', password: '' });
     try {
       await login(email.trim(), password);
-    } catch (error) {
-      // Erro já tratado no AuthContext
+    } catch (error: any) {
+      const status = error.response?.status;
+      const serverMessage = error.response?.data?.message;
+
+      if (status === 401) {
+        setErrors({
+          email: 'Verifique seu e-mail.',
+          password: 'E-mail ou senha incorretos.',
+        });
+      } else if (status === 400) {
+        setErrors({
+          email: serverMessage || 'Dados de login inválidos.',
+          password: '',
+        });
+      } else if (status === 429) {
+        setErrors({
+          email: '',
+          password: 'Muitas tentativas. Aguarde alguns minutos e tente novamente.',
+        });
+      } else if (status === 503 || status === 502 || status === 504) {
+        setErrors({
+          email: '',
+          password: 'O serviço está temporariamente indisponível. Tente novamente em instantes.',
+        });
+      } else if (!error.response) {
+        setErrors({
+          email: '',
+          password:
+            'Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.',
+        });
+      } else {
+        setErrors({
+          email: '',
+          password: 'Não foi possível entrar agora. Tente novamente.',
+        });
+      }
     } finally {
       setLoading(false);
     }
