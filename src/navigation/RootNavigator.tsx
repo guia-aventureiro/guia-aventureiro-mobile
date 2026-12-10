@@ -1,6 +1,6 @@
 // mobile/src/navigation/RootNavigator.tsx
 import React, { useEffect, useState, useRef } from 'react';
-import { NavigationContainer } from '@react-navigation/native';
+import { getStateFromPath, NavigationContainer } from '@react-navigation/native';
 import { createStackNavigator } from '@react-navigation/stack';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { Linking, Platform } from 'react-native';
@@ -19,6 +19,96 @@ import api from '../services/api';
 import analyticsService from '../services/analyticsService';
 
 const Stack = createStackNavigator();
+
+const webLinking = {
+  prefixes: [],
+  config: {
+    screens: {
+      Main: {
+        path: '',
+        screens: {
+          Landing: '',
+          GuestItinerary: 'planejar',
+          Login: 'entrar',
+          Signup: 'cadastro',
+          Dashboard: {
+            path: 'roteiros',
+            screens: {
+              DashboardMain: '',
+              ItineraryDetail: ':id',
+              EditItinerary: ':id/editar',
+              Budget: ':itineraryId/orcamento',
+              Map: ':itineraryId/mapa',
+              Pricing: 'planos',
+              Usage: 'assinatura',
+              UpgradeWebview: 'upgrade',
+            },
+          },
+          Generate: {
+            path: 'criar',
+            screens: {
+              GenerateMain: '',
+              ItineraryDetail: 'roteiros/:id',
+              EditItinerary: 'roteiros/:id/editar',
+              Budget: 'orcamento/:itineraryId',
+              Map: 'mapa/:itineraryId',
+              Pricing: 'planos',
+              Usage: 'assinatura',
+              UpgradeWebview: 'upgrade',
+            },
+          },
+          Explore: {
+            path: 'explorar',
+            screens: {
+              ExploreMain: '',
+              RecommendationsMain: 'recomendacoes',
+              ItineraryDetail: 'roteiros/:id',
+              EditItinerary: 'roteiros/:id/editar',
+              Budget: 'orcamento/:itineraryId',
+              Map: 'mapa/:itineraryId',
+              Pricing: 'planos',
+              Usage: 'assinatura',
+              UpgradeWebview: 'upgrade',
+            },
+          },
+          Notifications: {
+            path: 'alertas',
+            screens: {
+              NotificationsMain: '',
+              ItineraryDetail: 'roteiros/:id',
+              EditItinerary: 'roteiros/:id/editar',
+              Pricing: 'planos',
+              Usage: 'assinatura',
+              UpgradeWebview: 'upgrade',
+            },
+          },
+          Profile: {
+            path: 'perfil',
+            screens: {
+              ProfileMain: '',
+              UpgradeWebview: 'upgrade',
+              EditPreferences: 'preferencias',
+              Achievements: 'conquistas',
+              NotificationSettings: 'notificacoes',
+              Pricing: 'planos',
+              Usage: 'assinatura',
+            },
+          },
+        },
+      },
+      SharedItinerary: 'r/:shareId',
+    },
+  },
+  getStateFromPath(path: string, options: any) {
+    const url = new URL(path, 'http://localhost');
+    if (url.pathname === '/') {
+      if (url.searchParams.get('journey') === 'create') url.pathname = '/planejar';
+      else if (url.searchParams.get('auth') === 'login') url.pathname = '/entrar';
+      else if (url.searchParams.get('auth') === 'signup') url.pathname = '/cadastro';
+    }
+    return getStateFromPath(`${url.pathname}${url.search}`, options);
+  },
+};
 
 export const RootNavigator = () => {
   const { user, isLoading, isTransitioning } = useAuth();
@@ -220,7 +310,7 @@ export const RootNavigator = () => {
     }
   };
 
-  if (isLoading || showOnboarding === null || isTransitioning) {
+  if (isLoading || showOnboarding === null || (Platform.OS !== 'web' && isTransitioning)) {
     return <SplashScreen />;
   }
 
@@ -234,6 +324,7 @@ export const RootNavigator = () => {
     <SafeAreaProvider>
       <NavigationContainer
         ref={navigationRef}
+        linking={Platform.OS === 'web' ? webLinking : undefined}
         onReady={() => {
           navigationReadyRef.current = true;
           routeNameRef.current = navigationRef.current?.getCurrentRoute()?.name;

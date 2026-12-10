@@ -14,7 +14,6 @@ import { Button } from '../components/Button';
 import { Input } from '../components/Input';
 import { useColors } from '../hooks/useColors';
 import { WebAuthLayout } from '../components/WebAuthLayout';
-import { showAlert } from '../components/CustomAlert';
 
 export const LoginScreen = ({ navigation }: any) => {
   const colors = useColors();
@@ -65,26 +64,23 @@ export const LoginScreen = ({ navigation }: any) => {
       if (status === 401) {
         setErrors({ email: '', password: '' });
         setFormError('E-mail ou senha incorretos. Verifique os dados e tente novamente.');
-        showAlert('Não foi possível entrar', 'E-mail ou senha incorretos. Verifique os dados e tente novamente.');
       } else if (status === 400) {
         setErrors({ email: '', password: '' });
         setFormError(serverMessage || 'Dados de login inválidos. Verifique os campos.');
       } else if (status === 429) {
         setErrors({ email: '', password: '' });
         setFormError('Muitas tentativas. Aguarde alguns minutos e tente novamente.');
-        showAlert('Muitas tentativas', 'Aguarde alguns minutos antes de tentar entrar novamente.');
       } else if (status === 503 || status === 502 || status === 504) {
         setErrors({ email: '', password: '' });
         setFormError('O serviço está temporariamente indisponível. Tente novamente em instantes.');
-        showAlert('Serviço indisponível', 'Tente entrar novamente em instantes.');
       } else if (!error.response) {
         setErrors({ email: '', password: '' });
-        setFormError('Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.');
-        showAlert('Falha de conexão', 'Verifique sua internet e tente entrar novamente.');
+        setFormError(
+          'Não foi possível conectar ao servidor. Verifique sua internet e tente novamente.'
+        );
       } else {
         setErrors({ email: '', password: '' });
         setFormError('Não foi possível entrar agora. Tente novamente.');
-        showAlert('Erro ao entrar', 'Não foi possível entrar agora. Tente novamente.');
       }
     } finally {
       setLoading(false);
@@ -120,7 +116,10 @@ export const LoginScreen = ({ navigation }: any) => {
         <View
           accessibilityRole="alert"
           testID="login-error"
-          style={[styles.formError, { backgroundColor: colors.error + '12', borderColor: colors.error }]}
+          style={[
+            styles.formError,
+            { backgroundColor: colors.error + '12', borderColor: colors.error },
+          ]}
         >
           <Text style={[styles.formErrorText, { color: colors.error }]}>{formError}</Text>
         </View>

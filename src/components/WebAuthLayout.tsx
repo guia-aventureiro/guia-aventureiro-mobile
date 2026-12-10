@@ -4,9 +4,11 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TouchableOpacity,
   View,
   useWindowDimensions,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { WebSiteFooter, WebSiteHeader } from './WebSiteChrome';
 import { useColors } from '../hooks/useColors';
 
@@ -60,6 +62,21 @@ export const WebAuthLayout: React.FC<WebAuthLayoutProps> = ({
               { backgroundColor: colors.white, borderColor: colors.border },
             ]}
           >
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityLabel="Voltar"
+              onPress={() => {
+                if (typeof window !== 'undefined' && window.history.length > 1) {
+                  window.history.back();
+                  return;
+                }
+                navigation.navigate('Landing');
+              }}
+              style={styles.backButton}
+            >
+              <Ionicons name="arrow-back" size={18} color={colors.primary} />
+              <Text style={[styles.backText, { color: colors.primary }]}>Voltar</Text>
+            </TouchableOpacity>
             <Text style={[styles.eyebrow, { color: colors.primary }]}>{eyebrow}</Text>
             <Text style={[styles.title, { color: colors.text }]}>{title}</Text>
             <Text style={[styles.description, { color: colors.textSecondary }]}>{description}</Text>
@@ -92,6 +109,14 @@ const styles = StyleSheet.create({
   storyNote: { color: '#E3EAE7', fontSize: 12, marginTop: 22 },
   formPanel: { width: '100%', padding: 26, borderWidth: 1, borderRadius: 8 },
   formPanelWide: { width: 440, maxWidth: '46%', alignSelf: 'center', padding: 34 },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+    marginBottom: 24,
+  },
+  backText: { fontSize: 14, fontWeight: '600' },
   eyebrow: { fontSize: 11, fontWeight: '800', marginBottom: 10 },
   title: { fontSize: 29, lineHeight: 36, fontWeight: '800' },
   description: { fontSize: 14, lineHeight: 22, marginTop: 10 },

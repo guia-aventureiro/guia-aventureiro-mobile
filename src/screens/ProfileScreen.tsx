@@ -37,6 +37,7 @@ import { Tooltip } from '../components/Tooltip';
 import { getWebGuideStorageKey, useTooltip } from '../hooks/useTooltip';
 import { PlanBadge } from '../components/PlanBadge';
 import { useMySubscription } from '../hooks/useSubscription';
+import { Ionicons } from '@expo/vector-icons';
 
 export const ProfileScreen = ({ navigation }: any) => {
   const { width } = useWindowDimensions();
@@ -190,7 +191,7 @@ export const ProfileScreen = ({ navigation }: any) => {
 
   useEffect(() => {
     loadStats();
-    calculateCacheSize();
+    if (Platform.OS !== 'web') calculateCacheSize();
     loadAnalyticsPreference();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []); // Carregar apenas no mount
@@ -466,9 +467,9 @@ export const ProfileScreen = ({ navigation }: any) => {
   };
 
   const handleLogout = () => {
-    showAlert('Sair', 'Tem certeza que deseja sair?', [
+    showAlert('Sair da conta', 'Você será desconectado deste dispositivo. Deseja continuar?', [
       { text: 'Cancelar', style: 'cancel' },
-      { text: 'Sair', style: 'destructive', onPress: executeLogout },
+      { text: 'Sair da conta', style: 'destructive', onPress: executeLogout },
     ]);
   };
 
@@ -708,10 +709,10 @@ export const ProfileScreen = ({ navigation }: any) => {
               >
                 <View>
                   <Text style={[styles.menuText, { color: colors.text }]}>
-                    Dados e armazenamento
+                    {Platform.OS === 'web' ? 'Privacidade e dados' : 'Dados e armazenamento'}
                   </Text>
                   <Text style={[styles.menuSubtext, { color: colors.textSecondary }]}>
-                    Cache: {cacheSize}
+                    {Platform.OS === 'web' ? 'Preferências de uso' : `Cache: ${cacheSize}`}
                   </Text>
                 </View>
                 <Text style={[styles.menuArrow, { color: colors.textSecondary }]}>›</Text>
@@ -741,12 +742,20 @@ export const ProfileScreen = ({ navigation }: any) => {
         <TouchableOpacity
           style={[
             styles.logoutButton,
-            isDesktopWeb && styles.logoutButtonWeb,
-            { backgroundColor: colors.error },
+            Platform.OS === 'web' && styles.logoutButtonWeb,
+            Platform.OS === 'web'
+              ? { borderColor: colors.border, backgroundColor: colors.card }
+              : { backgroundColor: colors.error },
           ]}
           onPress={handleLogout}
+          accessibilityRole="button"
         >
-          <Text style={styles.logoutText}>Sair da conta</Text>
+          {Platform.OS === 'web' && (
+            <Ionicons name="log-out-outline" size={19} color={colors.error} />
+          )}
+          <Text style={[styles.logoutText, Platform.OS === 'web' && { color: colors.error }]}>
+            Sair da conta
+          </Text>
         </TouchableOpacity>
 
         <Text style={[styles.version, { color: colors.textLight }]}>Versão 1.0.0</Text>
@@ -1086,41 +1095,45 @@ export const ProfileScreen = ({ navigation }: any) => {
                 }}
               >
                 <Text style={[styles.modalTitle, { color: colors.text }]}>
-                  Dados e Armazenamento
+                  {Platform.OS === 'web' ? 'Privacidade e dados' : 'Dados e Armazenamento'}
                 </Text>
 
-                <View style={[styles.settingItem, { borderBottomColor: colors.border }]}>
-                  <View>
-                    <Text style={[styles.settingLabel, { color: colors.text }]}>
-                      Cache de dados
-                    </Text>
-                    <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
-                      {cacheSize}
-                    </Text>
-                  </View>
-                  <TouchableOpacity
-                    style={[styles.clearButton, { backgroundColor: colors.error }]}
-                    onPress={handleClearCache}
-                    disabled={clearingCache}
-                  >
-                    {clearingCache ? (
-                      <ActivityIndicator size="small" color={colors.white} />
-                    ) : (
-                      <Text style={{ color: colors.white, fontSize: 14 }}>Limpar</Text>
-                    )}
-                  </TouchableOpacity>
-                </View>
+                {Platform.OS !== 'web' && (
+                  <>
+                    <View style={[styles.settingItem, { borderBottomColor: colors.border }]}>
+                      <View>
+                        <Text style={[styles.settingLabel, { color: colors.text }]}>
+                          Cache de dados
+                        </Text>
+                        <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
+                          {cacheSize}
+                        </Text>
+                      </View>
+                      <TouchableOpacity
+                        style={[styles.clearButton, { backgroundColor: colors.error }]}
+                        onPress={handleClearCache}
+                        disabled={clearingCache}
+                      >
+                        {clearingCache ? (
+                          <ActivityIndicator size="small" color={colors.white} />
+                        ) : (
+                          <Text style={{ color: colors.white, fontSize: 14 }}>Limpar</Text>
+                        )}
+                      </TouchableOpacity>
+                    </View>
 
-                <View style={[styles.settingItem, { borderBottomColor: colors.border }]}>
-                  <View>
-                    <Text style={[styles.settingLabel, { color: colors.text }]}>
-                      Roteiros offline
-                    </Text>
-                    <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
-                      {stats.total} roteiros salvos
-                    </Text>
-                  </View>
-                </View>
+                    <View style={[styles.settingItem, { borderBottomColor: colors.border }]}>
+                      <View>
+                        <Text style={[styles.settingLabel, { color: colors.text }]}>
+                          Roteiros offline
+                        </Text>
+                        <Text style={[styles.settingValue, { color: colors.textSecondary }]}>
+                          {stats.total} roteiros salvos
+                        </Text>
+                      </View>
+                    </View>
+                  </>
+                )}
 
                 <View style={[styles.settingItem, { borderBottomColor: colors.border }]}>
                   <View style={{ flex: 1 }}>
@@ -1281,6 +1294,10 @@ const styles = StyleSheet.create({
     width: 220,
     alignSelf: 'flex-end',
     marginRight: 0,
+    flexDirection: 'row',
+    justifyContent: 'center',
+    gap: 8,
+    borderWidth: 1,
   },
   sectionTitle: {
     fontSize: 14,

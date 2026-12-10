@@ -6,6 +6,7 @@ import { PlaceAutocomplete } from '../components/PlaceAutocomplete';
 import { DateInput } from '../platform/DateInput';
 import { WebSiteFooter, WebSiteHeader } from '../components/WebSiteChrome';
 import { useColors } from '../hooks/useColors';
+import { Ionicons } from '@expo/vector-icons';
 
 type BudgetLevel = 'economico' | 'medio' | 'luxo';
 type TravelStyle = 'solo' | 'casal' | 'familia' | 'amigos' | 'mochileiro';
@@ -153,6 +154,21 @@ export const WebGuestItineraryScreen = ({ navigation }: any) => {
         nestedScrollEnabled
       >
         <View style={styles.intro}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel="Voltar"
+            onPress={() => {
+              if (typeof window !== 'undefined' && window.history.length > 1) {
+                window.history.back();
+                return;
+              }
+              navigation.navigate('Landing');
+            }}
+            style={styles.backButton}
+          >
+            <Ionicons name="arrow-back" size={18} color={colors.primary} />
+            <Text style={[styles.backText, { color: colors.primary }]}>Voltar</Text>
+          </TouchableOpacity>
           <Text style={[styles.eyebrow, { color: colors.primary }]}>COMECE SEM COMPLICAÇÃO</Text>
           <Text style={[styles.title, { color: colors.text }]}>Vamos planejar sua viagem.</Text>
           <Text style={[styles.description, { color: colors.textSecondary }]}>
@@ -272,6 +288,14 @@ const styles = StyleSheet.create({
     flexGrow: 1,
   },
   intro: { maxWidth: 760, marginBottom: 28 },
+  backButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    alignSelf: 'flex-start',
+    marginBottom: 20,
+  },
+  backText: { fontSize: 14, fontWeight: '600' },
   eyebrow: { fontSize: 11, fontWeight: '800', marginBottom: 10 },
   title: { fontSize: 32, lineHeight: 40, fontWeight: '800' },
   description: { fontSize: 15, lineHeight: 23, marginTop: 10 },
